@@ -1,0 +1,26 @@
+{
+  "investigation": {
+    "wallTimeSec": 900,
+    "maxToolCalls": 80,
+    "maxToolCallsPerSpecialistTask": 8,
+    "maxCriticToolCalls": 4,
+    "maxRounds": 4,
+    "extraRoundsAfterChallenge": 1,
+    "maxCostUsd": 6.0,
+    "warnAtFraction": 0.75,
+    "maxSubmitNudges": 2
+  },
+  "bench": {
+    "maxCostUsd": 25.0,
+    "stopOverrunFraction": 0.1,
+    "defaultCostPerInvestigationUsd": 6.0,
+    "minRunsForMeasuredCost": 10
+  },
+  "tools": {
+    "outputMaxChars": 4000,
+    "maxSeriesPoints": 60,
+    "maxSeries": 8,
+    "logLineMaxChars": 300,
+    "maxParallelToolCalls": 6
+  }
+}

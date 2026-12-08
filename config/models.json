@@ -1,0 +1,8 @@
+{
+  "roles": {
+    "lead": { "model": "claude-opus-5-5", "effort": "high" },
+    "specialist": { "model": "claude-opus-5-5", "effort": "medium" },
+    "critic": { "model": "claude-opus-5-5", "effort": "high" },
+    "judge": { "model": "claude-opus-5-5", "effort": "medium" }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "nightshift",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "pnpm typecheck && pnpm lint && pnpm depcruise && pnpm test",
+    "typecheck": "pnpm -r --workspace-concurrency=4 typecheck && tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "depcruise": "depcruise . --config .dependency-cruiser.cjs",
+    "test": "vitest run --project unit",
+    "test:lab": "vitest run --project lab",
+    "test:llm": "vitest run --project llm",
+    "e2e": "pnpm --filter @ns/web e2e",
+    "doctor": "tsx scripts/doctor.ts",
+    "dev": "pnpm --parallel --filter @ns/api --filter @ns/web dev",
+    "ns": "tsx apps/cli/src/index.ts",
+    "infra:up": "docker compose -f docker-compose.yml up -d --wait",
+    "infra:down": "docker compose -f docker-compose.yml down",
+    "db:generate": "pnpm --filter @ns/db generate",
+    "db:migrate": "pnpm --filter @ns/db migrate",
+    "lab:fetch": "tsx scripts/lab.ts fetch",
+    "lab:up": "tsx scripts/lab.ts up",
+    "lab:down": "tsx scripts/lab.ts down",
+    "lab:status": "tsx scripts/lab.ts status",
+    "scenarios:doc": "tsx scripts/scenarios-doc.ts",
+    "lab:discover": "tsx scripts/lab.ts discover",
+    "lab:controller": "tsx scripts/lab.ts controller",
+    "test:db": "vitest run --project db"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@ns/shared": "workspace:*",
+    "@types/node": "24.19.4",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "fast-check": "4.11.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}
