@@ -1,0 +1,27 @@
+# Nightshift's own infrastructure (separate from the lab). `pnpm infra:up`
+name: nightshift-infra
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nightshift-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nightshift
+      POSTGRES_PASSWORD: nightshift
+      POSTGRES_DB: nightshift
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - nightshift-pgdata:/var/lib/postgresql/data
+    labels:
+      nightshift.role: infra
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nightshift -d nightshift"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+volumes:
+  nightshift-pgdata:
