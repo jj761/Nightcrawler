@@ -3,7 +3,7 @@
  * Injection and validation refuse to run while the API has auto-investigation
  * on, so a test fault can never start a paid investigation.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "commander";
 import {
@@ -135,7 +135,8 @@ export function registerScenarioCommands(program: Command, env: () => ScenarioCl
     .option("--family <families...>", "only these families")
     .option("--split <split>", "dev or test")
     .option("--name <name>", "report name", `validation-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`)
-    .action(async (o: { quick?: boolean; id?: string[]; family?: string[]; split?: string; name: string }) => {
+    .option("--resume", "keep the valid results already in the named report and run only the rest")
+    .action(async (o: { quick?: boolean; id?: string[]; family?: string[]; split?: string; name: string; resume?: boolean }) => {
       const e = env();
       await refuseIfAutoInvestigate(e);
       const paths = labPaths(e.root);
@@ -153,9 +154,22 @@ export function registerScenarioCommands(program: Command, env: () => ScenarioCl
         out(`[${new Date().toISOString().slice(11, 19)}] ${l}`),
       );
       out(`validating ${list.length} scenario(s)${o.quick ? " (quick)" : ""}; report: ${file}`);
-      const results: ValidationResult[] = [];
-      for (const s of list) {
-        results.push(await validateScenario(s, deps, { quick: o.quick ?? false }));
+      const results: ValidationResult[] =
+        o.resume && existsSync(file)
+          ? (JSON.parse(readFileSync(file, "utf8")) as { results: ValidationResult[] }).results.filter((r) => r.valid)
+          : [];
+      const done = new Set(results.map((r) => r.id));
+      if (done.size) out(`resuming: ${done.size} scenario(s) already valid, ${list.filter((s) => !done.has(s.id)).length} to run`);
+      for (const s of list.filter((x) => !done.has(x.id))) {
+        try {
+          results.push(await validateScenario(s, deps, { quick: o.quick ?? false }));
+        } catch (err) {
+          // One scenario's failure must not end an unattended run.
+          const at = new Date().toISOString();
+          const reason = `error: ${(err as Error).message}`;
+          results.push({ id: s.id, family: s.family, split: s.split, spare: s.spare, valid: false, reason, startedAt: at, finishedAt: at, decoys: [], alertsSeen: [], healed: [], manifest: [] });
+          out(`[${at.slice(11, 19)}] ${s.id} ${reason}`);
+        }
         writeFileSync(file, `${JSON.stringify({ name: o.name, quick: o.quick ?? false, results }, null, 2)}\n`);
       }
       printReport(results, out);

@@ -190,6 +190,15 @@ describe("validation runner", () => {
     expect(r.valid, r.reason).toBe(true);
   });
 
+  it("treats a probe that times out while waiting for quiet as not-quiet-yet", async () => {
+    const lab = simLab(crash, { alert: "ContainerDown" });
+    let failures = 2;
+    lab.deps.labReady = () =>
+      failures-- > 0 ? Promise.reject(new Error("The operation was aborted due to timeout")) : Promise.resolve({ ok: true, detail: "" });
+    const r = await validateScenario(crash, lab.deps, { quick: true });
+    expect(r.valid, r.reason).toBe(true);
+  });
+
   it("applies decoys before injection, inside the baseline", async () => {
     const lab = simLab(withDecoys, { alert: withDecoys.expect.alerts[0], manifestValue: 1e6 });
     await validateScenario(withDecoys, lab.deps, { quick: false });

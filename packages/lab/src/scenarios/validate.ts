@@ -100,7 +100,15 @@ async function waitQuiet(deps: ValidateDeps, timeoutMin: number, healed: string[
   const until = deps.now().getTime() + timeoutMin * MIN;
   let last = "";
   for (;;) {
-    const [ready, all, active] = await Promise.all([deps.labReady(), deps.firingAlerts(), deps.controller.active()]);
+    let ready: { ok: boolean; detail: string };
+    let all: FiringAlert[];
+    let active: ActiveFault[];
+    try {
+      [ready, all, active] = await Promise.all([deps.labReady(), deps.firingAlerts(), deps.controller.active()]);
+    } catch (e) {
+      // A slow lab can time out a probe; that is "not quiet yet", not a reason to stop.
+      [ready, all, active] = [{ ok: false, detail: `probe failed: ${(e as Error).message}` }, [], []];
+    }
     const alerts = all.filter((a) => a.severity === "page");
     if (active.length === 0) {
       const stale = alerts.filter(
