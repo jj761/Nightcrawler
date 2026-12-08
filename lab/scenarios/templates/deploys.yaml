@@ -1,0 +1,139 @@
+# Bad deploys through the deploy registry: wrong downstream address, CPU cut,
+# memory cut, code patches (lab/patches), and the cache family from D-030/D-041.
+# The right first remediation is rolling back that deploy (`$deploy`).
+
+- family: deploy.wrongAddress
+  idCode: DEPLOY-ADDR
+  count: 6
+  spares: 1
+  variants:
+    - { service: checkout, key: CURRENCY_ADDR, value: "currency-v2:7001", dep: currency, message: Point checkout at the new currency endpoint }
+    - { service: checkout, key: SHIPPING_ADDR, value: "http://shipping:50051", dep: shipping, message: Move checkout to the shipping gRPC port }
+    - { service: frontend, key: PRODUCT_CATALOG_ADDR, value: "product-catalog.internal:3550", dep: product-catalog, message: Use internal DNS name for product catalog }
+    - { service: frontend, key: RECOMMENDATION_ADDR, value: "recommendation:9010", dep: recommendation, message: Update recommendation port after service migration }
+    - { service: shipping, key: QUOTE_ADDR, value: "http://quote-api:8090", dep: quote, message: Switch shipping to the quote-api hostname }
+    - { service: frontend, key: AD_ADDR, value: "ads:9555", dep: ad, message: Rename ad service host in frontend config }
+  description: A config deploy points {service} at a wrong {dep} address
+  fault: { kind: deploy, params: { change: config, service: "{service}", env: { "{key}": "{value}" }, message: "{message}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [bad_deploy_config, dependency_unavailable]
+    mechanism: a deploy changed {service}'s {key} to an address where {dep} is not reachable, so those calls fail
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: "{service}", op: abs_gt, value: 0.05 }]
+
+- family: deploy.cpuCut
+  idCode: DEPLOY-CPU
+  count: 3
+  spares: 1
+  atRisk: true
+  loadUsers: [8, 12]
+  variants:
+    - { service: product-catalog, cpus: "0.02", message: Right-size product-catalog CPU limit }
+    - { service: currency, cpus: "0.01", message: Cap currency CPU after capacity review }
+    - { service: checkout, cpus: "0.02", message: Tighten checkout resource limits to match observed usage }
+  description: A resources deploy cuts {service} to {cpus} CPUs
+  fault: { kind: deploy, params: { change: resources, service: "{service}", limits: { cpus: "{cpus}" }, message: "{message}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [bad_deploy_config, cpu_saturation, application_slowness]
+    mechanism: a deploy limited {service} to {cpus} CPUs, so it is throttled and its requests slow down
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: "{service}", op: ratio_gt, value: 3 }]
+
+- family: deploy.memoryCut
+  idCode: DEPLOY-MEM
+  count: 3
+  spares: 1
+  atRisk: true
+  variants:
+    - { service: recommendation, memory: "40M", message: Right-size recommendation memory limit }
+    - { service: cart, memory: "36M", message: Lower cart memory limit to match observed usage }
+    - { service: ad, memory: "160M", message: Reduce ad memory limit after capacity review }
+  description: A resources deploy cuts {service}'s memory limit to {memory}
+  fault: { kind: deploy, params: { change: resources, service: "{service}", limits: { memory: "{memory}" }, message: "{message}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [bad_deploy_config, memory_leak_or_oom, dependency_unavailable]
+    mechanism: a deploy cut {service}'s memory limit to {memory}, below what it needs, so it is OOM-killed and restarts
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+  expect: { alerts: [ContainerRestarting, ContainerDown, ServiceErrorRateHigh, FrontendErrorRateHigh], withinSec: 600 }
+  manifest: [{ signal: restarts, component: "{service}", op: abs_gt, value: 0 }]
+
+- family: deploy.badCode
+  idCode: DEPLOY-CODE
+  count: 6
+  spares: 1
+  variants:
+    - service: payment
+      patch: payment-high-risk-bins
+      message: Reject cards from high-risk BIN ranges
+      what: rejects cards from several common BIN prefixes as high-risk
+      category: application_error
+      $expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+      $manifest: [{ signal: error_ratio, component: payment, op: abs_gt, value: 0.1 }]
+    - service: payment
+      patch: payment-card-fingerprint
+      message: Fingerprint cards for repeat-customer matching
+      what: hashes every card number with 600k PBKDF2 iterations on the request path
+      category: application_slowness
+      $expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+      $manifest: [{ signal: p95_ms, component: payment, op: ratio_gt, value: 3 }]
+    - service: payment
+      patch: payment-charge-ceiling
+      message: Enforce acquirer single-charge ceiling
+      what: compares the charge in cents against a ceiling written in dollars, rejecting almost every order
+      category: application_error
+      $expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+      $manifest: [{ signal: error_ratio, component: payment, op: abs_gt, value: 0.1 }]
+    - service: quote
+      patch: quote-shipment-item-cap
+      message: Cap shipments at the carrier item limit
+      what: throws for any quote with more than 5 items
+      category: application_error
+      $expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+      $manifest: [{ signal: error_ratio, component: quote, op: abs_gt, value: 0.1 }]
+    - service: quote
+      patch: quote-carrier-rates
+      message: Price shipping per item via carrier rates
+      what: sleeps 400 ms per item (a microseconds/milliseconds mix-up) while pricing each quote
+      category: application_slowness
+      $expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+      $manifest: [{ signal: p95_ms, component: quote, op: ratio_gt, value: 3 }]
+    - service: quote
+      patch: quote-free-shipping-promo
+      message: Holiday free-shipping promo
+      what: divides by zero for orders with fewer than 3 items
+      category: application_error
+      $expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+      $manifest: [{ signal: error_ratio, component: quote, op: abs_gt, value: 0.1 }]
+  description: A code deploy to {service} {what}
+  fault: { kind: deploy, params: { change: code, service: "{service}", patch: "{patch}", message: "{message}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [bad_deploy_code, "{category}"]
+    mechanism: a code deploy to {service} {what}
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+
+# D-030/D-041: the pinned demo has no valkeyMemoryPressure flag, and a memory cut
+# cannot bite (valkey-cart uses ~1.5 MiB; Docker's floor is 6 MB). A CPU cut on
+# the cache starves it instead.
+- family: deploy.valkeyCpuCut
+  idCode: DEPLOY-CACHE
+  count: 2
+  spares: 1
+  loadUsers: [5, 10]
+  variants:
+    - { cpus: "0.01", message: Right-size valkey-cart CPU limit }
+    - { cpus: "0.02", message: Cap valkey-cart CPU to match observed usage }
+  description: A resources deploy starves valkey-cart of CPU ({cpus} CPUs)
+  fault: { kind: deploy, params: { change: resources, service: valkey-cart, limits: { cpus: "{cpus}" }, message: "{message}" } }
+  groundTruth:
+    components: [valkey-cart, cart]
+    categories: [bad_deploy_config, cache_failure, application_slowness]
+    mechanism: a deploy limited the valkey-cart cache to {cpus} CPUs, so every cart operation waits on it
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: cart, op: ratio_gt, value: 3 }]

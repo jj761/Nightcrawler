@@ -1,0 +1,90 @@
+# Container families: crash (restart=no, then SIGKILL), hang (docker pause),
+# datastore crash, and the queue consumer going away (D-040).
+# A paused container still counts as up, so hangs are seen only through their effects.
+
+- family: container.crash
+  idCode: CRASH
+  count: 10
+  spares: 1
+  timing: { observeAfterAlertSec: 240 }
+  variants:
+    - { service: currency }
+    - { service: shipping }
+    - { service: quote }
+    - { service: email }
+    - { service: cart }
+    - { service: product-catalog }
+    - { service: recommendation }
+    - { service: ad }
+    - { service: payment }
+    - { service: accounting }
+  description: "{service} crashes and stays down"
+  fault: { kind: container, params: { action: crash, service: "{service}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [dependency_unavailable]
+    mechanism: the {service} container was killed and did not restart, so its callers cannot reach it
+    remediations: [{ action: restart_service, target: "{service}" }]
+  expect: { alerts: [ContainerDown], withinSec: 240 }
+  manifest: [{ signal: up, component: "{service}", op: abs_lt, value: 1 }]
+
+- family: container.hang
+  idCode: HANG
+  count: 8
+  spares: 1
+  atRisk: true
+  timing: { observeAfterAlertSec: 240 }
+  variants:
+    - { service: currency, $manifest: [{ signal: request_rate, component: currency, op: ratio_lt, value: 0.3 }] }
+    - { service: product-catalog, $manifest: [{ signal: request_rate, component: product-catalog, op: ratio_lt, value: 0.3 }] }
+    - { service: cart, $manifest: [{ signal: request_rate, component: cart, op: ratio_lt, value: 0.3 }] }
+    - { service: shipping, $manifest: [{ signal: request_rate, component: shipping, op: ratio_lt, value: 0.3 }] }
+    - { service: quote, $manifest: [{ signal: request_rate, component: quote, op: ratio_lt, value: 0.3 }] }
+    - { service: valkey-cart, $manifest: [{ signal: p95_ms, component: cart, op: ratio_gt, value: 3 }] }
+    - { service: astronomy-db, $manifest: [{ signal: p95_ms, component: product-catalog, op: ratio_gt, value: 3 }] }
+    - { service: kafka, $manifest: [{ signal: p95_ms, component: checkout, op: ratio_gt, value: 2 }] }
+  description: "{service} hangs: the process is frozen but the container looks up"
+  fault: { kind: container, params: { action: hang, service: "{service}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [dependency_hang, dependency_unavailable]
+    mechanism: the {service} process is frozen, so calls to it hang until they time out
+    remediations: [{ action: restart_service, target: "{service}" }]
+  expect:
+    alerts: [ServiceErrorRateHigh, ServiceLatencyHigh, FrontendErrorRateHigh, FrontendLatencyHigh, CheckoutThroughputDrop, QueueConsumerLagging]
+    withinSec: 480
+
+- family: datastore.crash
+  idCode: DSCRASH
+  count: 3
+  timing: { observeAfterAlertSec: 240 }
+  variants:
+    - { service: valkey-cart }
+    - { service: astronomy-db }
+    - { service: kafka }
+  description: "{service} crashes and stays down"
+  fault: { kind: container, params: { action: crash, service: "{service}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [dependency_unavailable]
+    mechanism: the {service} datastore was killed and did not restart
+    remediations: [{ action: restart_service, target: "{service}" }]
+  expect: { alerts: [ContainerDown], withinSec: 240 }
+  manifest: [{ signal: up, component: "{service}", op: abs_lt, value: 1 }]
+
+- family: queue.consumerDown
+  idCode: QCONSUMER
+  count: 2
+  spares: 1
+  timing: { observeAfterAlertSec: 300 }
+  variants:
+    - { action: crash, how: crashed and stays down, category: dependency_unavailable, $expect: { alerts: [QueueConsumerLagging, ContainerDown], withinSec: 600 } }
+    - { action: hang, how: is frozen, category: dependency_hang, $expect: { alerts: [QueueConsumerLagging], withinSec: 720 } }
+  description: The fraud-detection consumer {how} and order events pile up
+  fault: { kind: container, params: { action: "{action}", service: fraud-detection } }
+  groundTruth:
+    components: [fraud-detection]
+    categories: [queue_backlog, "{category}"]
+    mechanism: fraud-detection {how}, so nothing consumes the orders topic and consumer lag grows
+    remediations: [{ action: restart_service, target: fraud-detection }]
+  manifest: [{ signal: consumer_lag, component: fraud-detection, op: abs_gt, value: 3 }]

@@ -1,0 +1,47 @@
+# Network families: netem in the target's namespace (D-037). netem shapes the
+# target's egress, so a leaf service's own server spans barely change; the
+# manifest checks the caller that waits on it.
+
+- family: network.latency
+  idCode: NETLAT
+  count: 8
+  spares: 1
+  atRisk: true
+  variants:
+    - { service: currency, delayMs: 1500, caller: checkout }
+    - { service: product-catalog, delayMs: 1500, caller: frontend }
+    - { service: cart, delayMs: 1500, caller: frontend }
+    - { service: shipping, delayMs: 1500, caller: checkout }
+    - { service: payment, delayMs: 1500, caller: checkout }
+    - { service: astronomy-db, delayMs: 300, caller: product-catalog }
+    - { service: quote, delayMs: 1500, caller: shipping }
+    - { service: valkey-cart, delayMs: 300, caller: cart }
+  description: Network latency of {delayMs} ms on {service}
+  fault: { kind: network, params: { mode: latency, service: "{service}", delayMs: "{delayMs}", jitterPct: 20 } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [network_latency, application_slowness]
+    mechanism: traffic from {service} is delayed by about {delayMs} ms, so its callers slow down
+    remediations: [{ action: escalate_to_owner, target: "{service}" }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: "{caller}", op: ratio_gt, value: 1.5 }]
+
+- family: network.loss
+  idCode: NETLOSS
+  count: 4
+  spares: 1
+  atRisk: true
+  variants:
+    - { service: currency, lossPct: 50, caller: checkout }
+    - { service: cart, lossPct: 25, caller: frontend }
+    - { service: shipping, lossPct: 50, caller: checkout }
+    - { service: product-catalog, lossPct: 25, caller: frontend }
+  description: "{lossPct}% packet loss on {service}"
+  fault: { kind: network, params: { mode: loss, service: "{service}", lossPct: "{lossPct}" } }
+  groundTruth:
+    components: ["{service}"]
+    categories: [network_packet_loss, network_latency]
+    mechanism: about {lossPct}% of packets from {service} are dropped, causing retransmits, slow calls and timeouts
+    remediations: [{ action: escalate_to_owner, target: "{service}" }]
+  expect: { alerts: [ServiceLatencyHigh, ServiceErrorRateHigh, FrontendLatencyHigh, FrontendErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: "{caller}", op: ratio_gt, value: 1.5 }]

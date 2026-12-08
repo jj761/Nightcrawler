@@ -1,0 +1,232 @@
+# Flag families (real flag list from the pinned demo, D-030).
+# On/off flags get their variety from load and timing (D-004). Expected alerts:
+# any one of them firing makes the scenario valid; at least one is a page.
+
+- family: flag.paymentFailure
+  idCode: FLAG-PAYFAIL
+  count: 5
+  spares: 1
+  loadUsers: [5, 8]
+  variants:
+    - { variant: "25%", share: "a quarter" }
+    - { variant: "50%", share: "about half" }
+    - { variant: "75%", share: "three quarters" }
+    - { variant: "90%", share: "nearly all" }
+    - { variant: "100%", share: "all" }
+  description: Payment rejects {share} of charges
+  fault: { kind: flag, params: { flag: paymentFailure, variant: "{variant}" } }
+  groundTruth:
+    components: [payment]
+    categories: [application_error]
+    mechanism: payment service fails {share} of charge requests with an invalid-token error
+    remediations: [{ action: escalate_to_owner, target: payment }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: payment, op: abs_gt, value: 0.1 }]
+
+- family: flag.paymentUnreachable
+  idCode: FLAG-PAYUNREACH
+  count: 2
+  loadUsers: [5, 10]
+  variants: [{}]
+  description: Checkout calls payment at an unreachable address
+  fault: { kind: flag, params: { flag: paymentUnreachable, variant: "on" } }
+  groundTruth:
+    components: [checkout, payment]
+    categories: [dependency_unavailable, bad_deploy_config]
+    mechanism: checkout uses a bad payment service address, so every charge call fails and orders cannot complete
+    remediations: [{ action: escalate_to_owner, target: checkout }, { action: escalate_to_owner, target: payment }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: checkout, op: abs_gt, value: 0.1 }]
+
+- family: flag.cartFailure
+  idCode: FLAG-CARTFAIL
+  count: 3
+  spares: 1
+  variants:
+    - { variant: "50%", share: about half }
+    - { variant: "75%", share: three quarters }
+    - { variant: "100%", share: all }
+  description: Cart fails {share} of cart operations
+  fault: { kind: flag, params: { flag: cartFailure, variant: "{variant}" } }
+  groundTruth:
+    components: [cart]
+    categories: [cache_failure, application_error]
+    mechanism: cart service fails {share} of its cart-store operations
+    remediations: [{ action: escalate_to_owner, target: cart }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: cart, op: abs_gt, value: 0.05 }]
+
+- family: flag.productCatalogFailure
+  idCode: FLAG-CATFAIL
+  count: 3
+  spares: 2
+  atRisk: true
+  loadUsers: [5, 10, 15]
+  variants: [{}]
+  description: Product catalog fails lookups of one product
+  fault: { kind: flag, params: { flag: productCatalogFailure, variant: "on" } }
+  groundTruth:
+    components: [product-catalog]
+    categories: [application_error]
+    mechanism: product-catalog returns errors for every lookup of one specific product
+    remediations: [{ action: escalate_to_owner, target: product-catalog }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: product-catalog, op: abs_gt, value: 0.02 }]
+
+- family: flag.productCatalogLockContention
+  idCode: FLAG-CATLOCK
+  count: 3
+  spares: 1
+  loadUsers: [5, 8, 12]
+  variants: [{}]
+  description: Product catalog queries wait on a database lock
+  fault: { kind: flag, params: { flag: productCatalogLockContention, variant: "on" } }
+  groundTruth:
+    components: [product-catalog, astronomy-db]
+    categories: [datastore_contention, application_slowness]
+    mechanism: product-catalog queries contend for a database lock, so catalog reads slow down
+    remediations: [{ action: escalate_to_owner, target: product-catalog }, { action: escalate_to_owner, target: astronomy-db }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh, FrontendErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: product-catalog, op: ratio_gt, value: 3 }]
+
+- family: flag.recommendationCacheFailure
+  idCode: FLAG-RECCACHE
+  count: 3
+  spares: 1
+  atRisk: true
+  loadUsers: [5, 8, 12]
+  timing: { observeAfterAlertSec: 420 }
+  variants: [{}]
+  description: Recommendation cache grows without bound
+  fault: { kind: flag, params: { flag: recommendationCacheFailure, variant: "on" } }
+  groundTruth:
+    components: [recommendation]
+    categories: [memory_leak_or_oom, cache_failure, application_slowness]
+    mechanism: recommendation's product cache leaks memory and lookups slow down as it grows
+    remediations: [{ action: escalate_to_owner, target: recommendation }, { action: restart_service, target: recommendation }]
+  expect: { alerts: [ServiceLatencyHigh, ContainerRestarting, ContainerDown, FrontendLatencyHigh], withinSec: 900 }
+  manifest: [{ signal: p95_ms, component: recommendation, op: ratio_gt, value: 2 }]
+
+- family: flag.adHighCpu
+  idCode: FLAG-ADCPU
+  count: 3
+  loadUsers: [5, 8, 12]
+  variants: [{}]
+  description: Ad service burns CPU on every request
+  fault: { kind: flag, params: { flag: adHighCpu, variant: "on" } }
+  groundTruth:
+    components: [ad]
+    categories: [cpu_saturation, application_slowness]
+    mechanism: ad service saturates its CPU and slows down ad requests
+    remediations: [{ action: escalate_to_owner, target: ad }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: ad, op: ratio_gt, value: 2 }]
+
+- family: flag.adManualGc
+  idCode: FLAG-ADGC
+  count: 2
+  spares: 1
+  atRisk: true
+  loadUsers: [5, 10]
+  variants: [{}]
+  description: Ad service triggers full garbage collections
+  fault: { kind: flag, params: { flag: adManualGc, variant: "on" } }
+  groundTruth:
+    components: [ad]
+    categories: [gc_pressure, application_slowness]
+    mechanism: ad service runs full garbage collections during requests, pausing it
+    remediations: [{ action: escalate_to_owner, target: ad }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: ad, op: ratio_gt, value: 2 }]
+
+- family: flag.adFailure
+  idCode: FLAG-ADFAIL
+  count: 2
+  spares: 1
+  atRisk: true
+  loadUsers: [5, 10]
+  variants: [{}]
+  description: Ad service fails a share of ad requests
+  fault: { kind: flag, params: { flag: adFailure, variant: "on" } }
+  groundTruth:
+    components: [ad]
+    categories: [application_error]
+    mechanism: ad service fails a share of GetAds requests
+    remediations: [{ action: escalate_to_owner, target: ad }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: ad, op: abs_gt, value: 0.05 }]
+
+- family: flag.emailMemoryLeak
+  idCode: FLAG-EMAILLEAK
+  count: 3
+  spares: 1
+  atRisk: true
+  timing: { observeAfterAlertSec: 420 }
+  variants:
+    - { variant: "100x" }
+    - { variant: "1000x" }
+    - { variant: "10000x" }
+  description: Email service leaks memory on every confirmation ({variant})
+  fault: { kind: flag, params: { flag: emailMemoryLeak, variant: "{variant}" } }
+  groundTruth:
+    components: [email]
+    categories: [memory_leak_or_oom, dependency_unavailable]
+    mechanism: email service leaks memory on each order confirmation until it is killed for exceeding its limit
+    remediations: [{ action: restart_service, target: email }, { action: escalate_to_owner, target: email }]
+  expect: { alerts: [ContainerRestarting, ContainerDown, ServiceErrorRateHigh, ServiceLatencyHigh], withinSec: 1500 }
+  manifest: [{ signal: memory_ratio, component: email, op: abs_gt, value: 0.8 }]
+
+- family: flag.kafkaQueueProblems
+  idCode: FLAG-KAFKA
+  count: 3
+  spares: 1
+  atRisk: true
+  loadUsers: [5, 8, 12]
+  timing: { observeAfterAlertSec: 360 }
+  variants: [{}]
+  description: Order events flood the queue and the fraud consumer falls behind
+  fault: { kind: flag, params: { flag: kafkaQueueProblems, variant: "on" } }
+  groundTruth:
+    components: [fraud-detection, kafka, checkout]
+    categories: [queue_backlog]
+    mechanism: checkout floods the orders topic and fraud-detection consumes slowly, so consumer lag grows
+    remediations: [{ action: escalate_to_owner, target: fraud-detection }, { action: escalate_to_owner, target: kafka }]
+  expect: { alerts: [QueueConsumerLagging], withinSec: 720 }
+  manifest: [{ signal: consumer_lag, component: fraud-detection, op: abs_gt, value: 3 }]
+
+- family: flag.intlShippingSlowdown
+  idCode: FLAG-SHIPSLOW
+  count: 3
+  spares: 1
+  atRisk: true
+  variants:
+    - { variant: "5sec", delay: "5 s", $loadUsers: [8] }
+    - { variant: "10sec", delay: "10 s", $loadUsers: [5] }
+    - { variant: "10sec", delay: "10 s", $loadUsers: [12] }
+  description: International shipping quotes take {delay} longer
+  fault: { kind: flag, params: { flag: intlShippingSlowdown, variant: "{variant}" } }
+  groundTruth:
+    components: [shipping]
+    categories: [application_slowness]
+    mechanism: shipping adds a {delay} delay to quotes for international addresses
+    remediations: [{ action: escalate_to_owner, target: shipping }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: shipping, op: ratio_gt, value: 3 }]
+
+- family: flag.imageSlowLoad
+  idCode: FLAG-IMGSLOW
+  count: 2
+  spares: 1
+  atRisk: true
+  variants:
+    - { variant: "5sec", delay: "5 s" }
+    - { variant: "10sec", delay: "10 s" }
+  description: Product images load {delay} slower
+  fault: { kind: flag, params: { flag: imageSlowLoad, variant: "{variant}" } }
+  groundTruth:
+    components: [image-provider, frontend-proxy]
+    categories: [network_latency, application_slowness]
+    mechanism: product image requests are delayed by {delay} at the image path
+    remediations: [{ action: escalate_to_owner, target: image-provider }, { action: escalate_to_owner, target: frontend-proxy }]
+  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+  manifest: [{ signal: p95_ms, component: frontend-proxy, op: ratio_gt, value: 2 }]
