@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { parseEnvPair } from "../src/lab-commands.ts";
+import { COMMANDS, buildProgram } from "../src/program.ts";
+
+describe("ns cli", () => {
+  it("registers every planned command", () => {
+    const names = buildProgram().commands.map((c) => c.name());
+    expect(names).toEqual([
+      "deploy",
+      "rollback",
+      "deploys",
+      "scenario:generate",
+      "scenario:list",
+      "scenario:inject",
+      "scenario:revert",
+      "scenario:validate",
+      ...COMMANDS.map((c) => c.name),
+    ]);
+    expect(names).toContain("investigate");
+    expect(names).toContain("bundle:audit");
+  });
+
+  it("stubs say which milestone implements them", async () => {
+    const lines: string[] = [];
+    await buildProgram((l) => lines.push(l)).parseAsync([
+      "node",
+      "ns",
+      "record",
+      "--campaign",
+      "x",
+    ]);
+    expect(lines).toEqual(["ns record: not implemented yet (M4)"]);
+    process.exitCode = 0;
+  });
+
+  it("deploy sends a config deploy to the lab controller and prints the diff", async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fakeFetch = ((url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            id: "D-01",
+            service: "currency",
+            version: "1.4.7",
+            previousVersionRef: "1.4.6",
+            at: "2026-12-08T00:00:00Z",
+            author: "Priya Raman",
+            message: "Update X for currency",
+            kind: "config",
+            diff: "+X=1\n",
+          }),
+          { status: 201 },
+        ),
+      );
+    }) as unknown as typeof fetch;
+    const lines: string[] = [];
+    await buildProgram(
+      (l) => lines.push(l),
+      () => ({ url: "http://ctl", token: "tok", fetch: fakeFetch }),
+    ).parseAsync(["node", "ns", "deploy", "--service", "currency", "--env", "X=1", "Y="]);
+    expect(calls[0]?.url).toBe("http://ctl/deploys");
+    expect(JSON.parse(calls[0]?.init.body as string)).toEqual({ kind: "config", service: "currency", env: { X: "1", Y: null } });
+    expect((calls[0]?.init.headers as Record<string, string>)["x-ns-lab-token"]).toBe("tok");
+    expect(lines[0]).toContain("currency 1.4.6 → 1.4.7");
+    expect(lines.join("\n")).toContain("+X=1");
+  });
+
+  it("parses KEY=VALUE pairs", () => {
+    expect(parseEnvPair("A=b=c")).toEqual(["A", "b=c"]);
+    expect(parseEnvPair("A=")).toEqual(["A", null]);
+    expect(() => parseEnvPair("=x")).toThrow();
+  });
+});
