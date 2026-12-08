@@ -1,0 +1,15 @@
+diff --git a/src/payment/charge.js b/src/payment/charge.js
+--- a/src/payment/charge.js
++++ b/src/payment/charge.js
+@@ -100,7 +100,10 @@ module.exports.charge = async request => {
+     }
+ 
+     const { units, nanos, currencyCode } = request.amount;
+-    logger.info({ transactionId, cardType, lastFourDigits, amount: { units, nanos, currencyCode }, loyalty_level }, 'Transaction complete.');
++    logger.info(
++      { transactionId, cardType, lastFourDigits, amount: { units, nanos, currencyCode }, loyalty_level, synthetic: syntheticRequest },
++      'Payment charged.',
++    );
+     transactionsCounter.add(1, { 'demo.payment.currency': currencyCode });
+ 
+     return { transactionId };

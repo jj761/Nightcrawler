@@ -1,0 +1,24 @@
+diff --git a/src/quote/app/routes.php b/src/quote/app/routes.php
+--- a/src/quote/app/routes.php
++++ b/src/quote/app/routes.php
+@@ -12,6 +12,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
+ use Psr\Log\LoggerInterface;
+ use Slim\App;
+ 
++// Carrier contract caps a single shipment at 5 items (SHIP-418).
++const MAX_ITEMS_PER_SHIPMENT = 5;
++
+ function calculateQuote($jsonObject): float
+ {
+     $quote = 0.0;
+@@ -54,6 +57,10 @@ return function (App $app) {
+         $span->addEvent('Received get quote request, processing it');
+ 
+         $jsonObject = $request->getParsedBody();
++        $numberOfItems = intval($jsonObject['numberOfItems'] ?? 0);
++        if ($numberOfItems > MAX_ITEMS_PER_SHIPMENT) {
++            throw new \DomainException(sprintf('Shipments are limited to %d items, got %d', MAX_ITEMS_PER_SHIPMENT, $numberOfItems));
++        }
+ 
+         $data = calculateQuote($jsonObject);
+ 

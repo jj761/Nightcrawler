@@ -1,0 +1,11 @@
+diff --git a/src/quote/app/routes.php b/src/quote/app/routes.php
+--- a/src/quote/app/routes.php
++++ b/src/quote/app/routes.php
+@@ -66,6 +66,7 @@ return function (App $app) {
+         //exported as an opentelemetry log (see dependencies.php)
+         $logger->info('Calculated quote', [
+             'total' => $data,
++            'items' => $jsonObject['numberOfItems'] ?? null,
+         ]);
+ 
+         return $response

@@ -1,0 +1,25 @@
+diff --git a/src/quote/app/routes.php b/src/quote/app/routes.php
+--- a/src/quote/app/routes.php
++++ b/src/quote/app/routes.php
+@@ -12,6 +12,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
+ use Psr\Log\LoggerInterface;
+ use Slim\App;
+ 
++// Holiday promo: every 3rd item ships free (MKT-77).
++const FREE_SHIPPING_EVERY_N = 3;
++
+ function calculateQuote($jsonObject): float
+ {
+     $quote = 0.0;
+@@ -57,6 +60,11 @@ return function (App $app) {
+ 
+         $data = calculateQuote($jsonObject);
+ 
++        $numberOfItems = intval($jsonObject['numberOfItems'] ?? 0);
++        $freeItems = intdiv($numberOfItems, FREE_SHIPPING_EVERY_N);
++        $itemsPerFreeItem = intdiv($numberOfItems, $freeItems);
++        $data = round($data - $data / $itemsPerFreeItem, 2);
++
+         $payload = json_encode($data);
+         $response->getBody()->write($payload);
+ 

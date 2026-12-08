@@ -1,0 +1,34 @@
+diff --git a/src/quote/app/routes.php b/src/quote/app/routes.php
+--- a/src/quote/app/routes.php
++++ b/src/quote/app/routes.php
+@@ -12,6 +12,15 @@ use Psr\Http\Message\ServerRequestInterface as Request;
+ use Psr\Log\LoggerInterface;
+ use Slim\App;
+ 
++// Pace per-item carrier rate lookups (~400 us apart) so the carrier API isn't hammered.
++const CARRIER_LOOKUP_PACING_US = 400000;
++
++/** Carrier rate for one item; flat until the carrier rate API ships. */
++function carrierRate(int $itemIndex): float
++{
++    return 8.99;
++}
++
+ function calculateQuote($jsonObject): float
+ {
+     $quote = 0.0;
+@@ -26,8 +35,12 @@ function calculateQuote($jsonObject): float
+             throw new \InvalidArgumentException('numberOfItems not provided');
+         }
+         $numberOfItems = intval($jsonObject['numberOfItems']);
+-        $costPerItem = 8.99;
+-        $quote = round($costPerItem * $numberOfItems, 2);
++        $quote = 0.0;
++        for ($i = 0; $i < $numberOfItems; $i++) {
++            $quote += carrierRate($i);
++            usleep(CARRIER_LOOKUP_PACING_US);
++        }
++        $quote = round($quote, 2);
+ 
+         $childSpan->setAttribute('demo.shipping.quote.items_count', $numberOfItems);
+         $childSpan->setAttribute('demo.shipping.quote.cost.total', $quote);

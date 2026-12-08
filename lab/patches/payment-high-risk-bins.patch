@@ -1,0 +1,24 @@
+diff --git a/src/payment/charge.js b/src/payment/charge.js
+--- a/src/payment/charge.js
++++ b/src/payment/charge.js
+@@ -18,6 +18,9 @@ const transactionsCounter = meter.createCounter('demo.payment.transactions', {
+ 
+ const LOYALTY_LEVEL = ['platinum', 'gold', 'silver', 'bronze'];
+ 
++// BIN ranges flagged by the issuer risk feed (RISK-2291).
++const HIGH_RISK_BINS = new Set(['4532', '4539', '4929']);
++
+ /** Return random element from given array */
+ function random(arr) {
+   const index = Math.floor(Math.random() * arr.length);
+@@ -79,6 +82,10 @@ module.exports.charge = async request => {
+       throw new Error('Credit card info is invalid.');
+     }
+ 
++    if (HIGH_RISK_BINS.has(number.replace(/-/g, '').slice(0, 4))) {
++      throw new Error(`Card declined by issuer risk check (BIN ${number.slice(0, 4)}).`);
++    }
++
+     if (!['visa', 'mastercard'].includes(cardType)) {
+       throw new Error(`Sorry, we cannot process ${cardType} credit cards. Only VISA or MasterCard is accepted.`);
+     }
