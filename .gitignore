@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+bench-data/
+lab/otel-demo/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vite/
+*.tsbuildinfo
+
+# generated on every `pnpm lab:up`
+lab/compose/nightshift.labels.generated.yaml
+lab/prometheus/prometheus.generated.yml
+
+# local editor settings
+.claude/
+CLAUDE.md
