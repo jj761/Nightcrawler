@@ -1,0 +1,28 @@
+# Alertmanager for the Nightshift lab. Both severities go to the
+# same webhook; Nightshift decides what opens an incident (only `page`).
+# The bearer token file is written from NS_WEBHOOK_TOKEN by `pnpm lab:up` (D-009).
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: nightshift
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    - matchers: ['severity="page"']
+      receiver: nightshift
+    - matchers: ['severity="warn"']
+      receiver: nightshift
+
+receivers:
+  - name: nightshift
+    webhook_configs:
+      - url: http://host.docker.internal:4000/api/alerts/webhook
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/secrets/webhook-token

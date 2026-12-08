@@ -34,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@ns/lab": "workspace:*",
     "@ns/shared": "workspace:*",
     "@types/node": "24.19.4",
     "dependency-cruiser": "18.9.0",

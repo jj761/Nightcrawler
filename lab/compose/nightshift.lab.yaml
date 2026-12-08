@@ -1,0 +1,125 @@
+# Nightshift's static overrides on top of the pinned OpenTelemetry demo (3.1.0).
+# Paths use ${NS_*} variables that packages/lab/src/compose.ts sets to absolute,
+# forward-slash paths. Every host port is bound to 127.0.0.1 only.
+services:
+  frontend-proxy:
+    ports: !override
+      - "127.0.0.1:8080:8080"
+
+  prometheus:
+    # A compose `command` override replaces the list, so this repeats the demo's
+    # flags (D-007) with retention 30d and the admin API (for TSDB snapshots).
+    command:
+      - --web.console.templates=/etc/prometheus/consoles
+      - --web.console.libraries=/etc/prometheus/console_libraries
+      - --storage.tsdb.retention.time=30d
+      - --config.file=/etc/prometheus/prometheus-config.yaml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+      - --web.route-prefix=/
+      - --web.enable-otlp-receiver
+      - --enable-feature=exemplar-storage
+      - --web.enable-admin-api
+    volumes:
+      - ${NS_LAB_DIR}/prometheus/prometheus.generated.yml:/etc/prometheus/prometheus-config.yaml:ro
+      - ${NS_LAB_DIR}/prometheus/rules:/etc/prometheus/rules:ro
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    ports: !override
+      - "127.0.0.1:9090:9090"
+
+  jaeger:
+    environment:
+      - MEMORY_MAX_TRACES=60000
+    deploy:
+      resources:
+        limits:
+          memory: 1500M
+    ports: !override
+      - "127.0.0.1:16686:16686"
+
+  opensearch:
+    ports: !override
+      - "127.0.0.1:9200:9200"
+    # On a 16 GB laptop with ~30 containers starting at once, the JVMs need more
+    # than the demo's ~60 s; failures inside start_period don't count.
+    healthcheck:
+      start_period: 180s
+      start_interval: 5s
+
+  kafka:
+    healthcheck:
+      start_period: 180s
+      start_interval: 5s
+    # Lab calibration (D-042): at the demo's 620M, kafka's steady working set sits
+    # at 92–98 % of the limit and ContainerMemoryNearLimit fires with no fault.
+    deploy:
+      resources:
+        limits:
+          memory: 800M
+
+  # Same for accounting (steady ~90 % of the demo's 160M).
+  accounting:
+    deploy:
+      resources:
+        limits:
+          memory: 220M
+
+  # flagd-ui ships a scheduler that can flip flags at random (D-003). frontend-proxy
+  # depends on it, so it can't be disabled; instead it gets a sandbox copy of the
+  # flag file that flagd never reads, and no host port (D-003, revised).
+  flagd-ui:
+    volumes:
+      - ${NS_BENCH_LAB_DIR}/flagd-ui-sandbox:/app/data
+    ports: !reset []
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    container_name: alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=:9093
+    volumes:
+      - ${NS_LAB_DIR}/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ${NS_BENCH_LAB_DIR}/secrets/webhook-token:/etc/alertmanager/secrets/webhook-token:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:9093:9093"
+    deploy:
+      resources:
+        limits:
+          memory: 100M
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  ns-docker-exporter:
+    image: nightshift-lab/docker-exporter:dev
+    container_name: ns-docker-exporter
+    build:
+      context: ${NS_ROOT}/services/docker-exporter
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - EXPORTER_PORT=9417
+      - EXPORTER_INTERVAL_MS=5000
+      - EXPORTER_PROJECT=nightshift-lab
+    ports:
+      - "127.0.0.1:9417:9417"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"

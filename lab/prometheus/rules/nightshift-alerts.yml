@@ -1,0 +1,129 @@
+# Nightshift lab alerts. Thresholds are starting points, tuned on
+# the dev split only. Metric names: see README.md in this folder.
+groups:
+  - name: nightshift-containers
+    interval: 15s
+    rules:
+      - alert: ContainerDown
+        expr: ns_container_up == 0
+        for: 30s
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service }} container is not running"
+
+      - alert: ContainerRestarting
+        expr: increase(ns_container_restarts_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service }} container restarted in the last 5 minutes"
+
+      - alert: ContainerCpuSaturated
+        expr: ns_container_cpu_ratio > 0.9
+        for: 2m
+        labels:
+          severity: warn
+        annotations:
+          summary: "{{ $labels.service }} is using {{ $value | humanizePercentage }} of its CPU limit"
+
+      - alert: ContainerMemoryNearLimit
+        expr: ns_container_memory_bytes / ns_container_memory_limit_bytes > 0.9
+        for: 2m
+        labels:
+          severity: warn
+        annotations:
+          summary: "{{ $labels.service }} is using {{ $value | humanizePercentage }} of its memory limit"
+
+  # Span metrics (collector spanmetrics connector, pushed over OTLP about once a
+  # minute), so every rate window is ≥ 3m. Only the shop's services count.
+  - name: nightshift-services
+    interval: 15s
+    rules:
+      - alert: FrontendErrorRateHigh
+        expr: |
+          sum(rate(traces_span_metrics_calls_total{service_name="frontend", span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[3m]))
+            / sum(rate(traces_span_metrics_calls_total{service_name="frontend", span_kind="SPAN_KIND_SERVER"}[3m]))
+          > 0.05
+        for: 1m
+        labels:
+          severity: page
+          service: frontend
+        annotations:
+          summary: "frontend server error ratio is {{ $value | humanizePercentage }}"
+
+      # The original 1500 ms sat within 10% of the quiet baseline (p95 621–1379 ms over
+      # 16 min at M1); 2500 ms ≈ 1.8x the quiet max (D-034).
+      - alert: FrontendLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(traces_span_metrics_duration_milliseconds_bucket{service_name="frontend", span_kind="SPAN_KIND_SERVER"}[3m])))
+          > 2500
+        for: 2m
+        labels:
+          severity: page
+          service: frontend
+        annotations:
+          summary: "frontend p95 latency is {{ $value | humanize }} ms"
+
+      - alert: ServiceErrorRateHigh
+        expr: |
+          (
+            sum by (service_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR", service_name!~"frontend-web|flagd|flagd-ui|load-generator|telemetry-docs"}[3m]))
+              / sum by (service_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER", service_name!~"frontend-web|flagd|flagd-ui|load-generator|telemetry-docs"}[3m]))
+            > 0.10
+          )
+          and on (service_name)
+          sum by (service_name) (rate(traces_span_metrics_calls_total{span_kind="SPAN_KIND_SERVER"}[3m])) > 0.02
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service_name }} server error ratio is {{ $value | humanizePercentage }}"
+
+      - alert: ServiceLatencyHigh
+        expr: |
+          (
+            histogram_quantile(0.95, sum by (le, service_name) (rate(traces_span_metrics_duration_milliseconds_bucket{span_kind="SPAN_KIND_SERVER", service_name!~"frontend-web|flagd|flagd-ui|load-generator|telemetry-docs"}[3m])))
+            > 3 * histogram_quantile(0.95, sum by (le, service_name) (rate(traces_span_metrics_duration_milliseconds_bucket{span_kind="SPAN_KIND_SERVER", service_name!~"frontend-web|flagd|flagd-ui|load-generator|telemetry-docs"}[3m] offset 15m)))
+          )
+          and
+          histogram_quantile(0.95, sum by (le, service_name) (rate(traces_span_metrics_duration_milliseconds_bucket{span_kind="SPAN_KIND_SERVER", service_name!~"frontend-web|flagd|flagd-ui|load-generator|telemetry-docs"}[3m])))
+          > 300
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service_name }} p95 latency is {{ $value | humanize }} ms, over 3x its level 15 minutes ago"
+
+      - alert: CheckoutThroughputDrop
+        expr: |
+          sum(rate(traces_span_metrics_calls_total{service_name="checkout", span_kind="SPAN_KIND_SERVER", span_name=~".*PlaceOrder", status_code!="STATUS_CODE_ERROR"}[5m]))
+            < 0.4 * sum(rate(traces_span_metrics_calls_total{service_name="checkout", span_kind="SPAN_KIND_SERVER", span_name=~".*PlaceOrder", status_code!="STATUS_CODE_ERROR"}[5m] offset 15m))
+          and
+          sum(rate(traces_span_metrics_calls_total{service_name="checkout", span_kind="SPAN_KIND_SERVER", span_name=~".*PlaceOrder"}[5m] offset 15m)) > 0.01
+        for: 2m
+        labels:
+          severity: page
+          service: checkout
+        annotations:
+          summary: "successful checkouts dropped below 40% of the rate 15 minutes ago"
+
+      - alert: TrafficSurge
+        expr: |
+          sum(rate(traces_span_metrics_calls_total{service_name="frontend", span_kind="SPAN_KIND_SERVER"}[3m]))
+            > 3 * sum(rate(traces_span_metrics_calls_total{service_name="frontend", span_kind="SPAN_KIND_SERVER"}[3m] offset 15m))
+        for: 1m
+        labels:
+          severity: warn
+          service: frontend
+        annotations:
+          summary: "frontend request rate is over 3x its level 15 minutes ago"
+
+      - alert: QueueConsumerLagging
+        expr: max by (group) (kafka_consumer_group_lag_ratio{topic="orders"}) > 3
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "consumer group {{ $labels.group }} is {{ $value }} messages behind on orders"
