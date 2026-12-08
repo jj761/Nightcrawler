@@ -1,0 +1,23 @@
+{
+  "name": "@ns/bench",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Recorder, bundle IO, replay servers, runner, scorer, judge, stats, report generator",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ns/shared": "workspace:*",
+    "@ns/llm": "workspace:*",
+    "@ns/tools": "workspace:*",
+    "@ns/prepass": "workspace:*",
+    "@ns/agents": "workspace:*",
+    "@ns/lab": "workspace:*",
+    "@ns/db": "workspace:*",
+    "@ns/memory": "workspace:*"
+  }
+}

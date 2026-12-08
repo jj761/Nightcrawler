@@ -1,0 +1,21 @@
+{
+  "name": "@ns/agents",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Orchestrator, lead, specialists, critic, prompts, board, budgets, report validation",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ns/shared": "workspace:*",
+    "@ns/llm": "workspace:*",
+    "@ns/tools": "workspace:*",
+    "@ns/prepass": "workspace:*",
+    "@ns/memory": "workspace:*",
+    "@ns/policy": "workspace:*"
+  }
+}
