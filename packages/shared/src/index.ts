@@ -4,3 +4,6 @@ export * from "./config.ts";
 export * from "./ids.ts";
 export * from "./flags.generated.ts";
 export * from "./scenario.ts";
+export * from "./backends.ts";
+export * from "./scrub-rules.ts";
+export * from "./injection.ts";

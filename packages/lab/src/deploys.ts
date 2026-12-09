@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { createTwoFilesPatch } from "diff";
 import { parse, stringify } from "yaml";
 import { z } from "zod";
-import { newId } from "@ns/shared";
+import { isHiddenEnvKey, newId } from "@ns/shared";
 
 // ---------- vocabulary ----------
 
@@ -147,10 +147,8 @@ export function effectiveConfig(base: BaseServiceConfig, block: ServiceOverride 
   };
 }
 
-/** Env vars never shown to the agent. Secrets match whole name segments, so VALKEY_ADDR stays visible. */
-export function isHiddenEnvKey(key: string): boolean {
-  return /^(FLAGD_|OTEL_)/.test(key) || /(^|_)(KEY|SECRET|TOKEN|PASSWORD|PASSWD)S?(_|$)/i.test(key);
-}
+/** Env vars never shown to the agent (shared with the tools scrubber). */
+export { isHiddenEnvKey };
 
 export function formatMemory(v: string | undefined): string | undefined {
   if (v === undefined) return undefined;
