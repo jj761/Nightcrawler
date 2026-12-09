@@ -27,7 +27,7 @@ Roles (D-028): **target** = fault targets and valid answers; **platform** = obse
 | flagd | platform | `ghcr.io/open-feature/flagd:v0.16.0` | 75Mi | 8013, 8016 |
 | flagd-ui | platform | `ghcr.io/open-telemetry/demo:3.1.0-flagd-ui` | 200Mi | – |
 | fraud-detection | target | `ghcr.io/open-telemetry/demo:3.1.0-fraud-detection` | 450Mi | – |
-| frontend | target | `ghcr.io/open-telemetry/demo:3.1.0-frontend` | 250Mi | 8080 |
+| frontend | target | `ghcr.io/open-telemetry/demo:3.1.0-frontend` | 400Mi | 8080 |
 | frontend-proxy | target | `ghcr.io/open-telemetry/demo:3.1.0-frontend-proxy` | 90Mi | 127.0.0.1:8080→8080 |
 | grafana | platform | `grafana/grafana:13.1.0` | 175Mi | 3000 |
 | image-provider | target | `ghcr.io/open-telemetry/demo:3.1.0-image-provider` | 120Mi | 8081 |

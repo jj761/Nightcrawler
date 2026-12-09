@@ -10,6 +10,14 @@ services:
         limits:
           cpus: "1"
 
+  # A 60-user surge leaves frontend at ~95% of its 250M upstream limit, where it stays in GC
+  # thrash (p95 up to 15 s) long after the traffic ends. 400M gives it headroom (D-051).
+  frontend:
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+
   frontend-proxy:
     ports: !override
       - "127.0.0.1:8080:8080"

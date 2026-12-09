@@ -68,7 +68,7 @@ export const TARGET_LIMITS: Readonly<Record<string, { memoryBytes?: number; cpus
     "memoryBytes": 314572800
   },
   "frontend": {
-    "memoryBytes": 262144000
+    "memoryBytes": 419430400
   },
   "frontend-proxy": {
     "memoryBytes": 94371840
