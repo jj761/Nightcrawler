@@ -14,3 +14,21 @@ connectors:
       - telemetry.sdk.language
       - telemetry.sdk.name
     metrics_expiration: 5m
+
+  # Service graph (D-055): call edges client -> server (and producer -> consumer,
+  # plus virtual nodes for databases) as metrics, for the pre-pass topology and the
+  # agent's get_topology tool. Pipeline lists are replaced, not merged, so the
+  # upstream entries are repeated (otelcol-config-observability.yml, -full.yml).
+  servicegraph:
+    latency_histogram_buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s]
+    store:
+      ttl: 10s
+      max_items: 5000
+    virtual_node_peer_attributes: [peer.service, db.name, db.system, server.address, messaging.system]
+
+service:
+  pipelines:
+    traces:
+      exporters: [debug, otlp_grpc/jaeger, span_metrics, servicegraph]
+    metrics:
+      receivers: [docker_stats, http_check/frontend-proxy, host_metrics, nginx, otlp, redis, postgresql, span_metrics, kafkametrics, servicegraph]
