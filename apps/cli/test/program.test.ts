@@ -14,6 +14,7 @@ describe("ns cli", () => {
       "scenario:inject",
       "scenario:revert",
       "scenario:validate",
+      "investigate",
       ...COMMANDS.map((c) => c.name),
     ]);
     expect(names).toContain("investigate");
@@ -70,5 +71,18 @@ describe("ns cli", () => {
     expect(parseEnvPair("A=b=c")).toEqual(["A", "b=c"]);
     expect(parseEnvPair("A=")).toEqual(["A", null]);
     expect(() => parseEnvPair("=x")).toThrow();
+  });
+
+  it("investigate --prepass-only runs the pre-pass over a fixture bundle", async () => {
+    const lines: string[] = [];
+    const env = () => ({ root: process.cwd(), prometheus: "", jaeger: "", opensearch: "", alertmanager: "", controller: "", controllerToken: "" });
+    await buildProgram((l) => lines.push(l), undefined, undefined, env).parseAsync(["node", "ns", "investigate", "--fixture", "fixtures/bundles/mini", "--prepass-only"]);
+    const text = lines.join("\n");
+    expect(text).toContain("| 1 | ad |");
+    expect(text).not.toMatch(/flagd|adHighCpu|load-generator/);
+  });
+
+  it("investigate refuses to run agents before M5", async () => {
+    await expect(buildProgram(() => undefined).parseAsync(["node", "ns", "investigate", "--live"])).rejects.toThrow(/prepass-only/);
   });
 });

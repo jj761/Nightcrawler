@@ -1,6 +1,9 @@
 import { Command } from "commander";
 import { registerLabCommands, type LabClientEnv } from "./lab-commands.ts";
 import { defaultScenarioEnv, registerScenarioCommands, type ScenarioCliEnv } from "./scenario-commands.ts";
+import { registerInvestigateCommand, type InvestigateEnv } from "./investigate-commands.ts";
+import { findRepoRoot } from "@ns/shared/node";
+import { labUrlsFromEnv } from "@ns/lab";
 
 /** Every `ns` command, with the milestone that implements it. */
 export const COMMANDS: ReadonlyArray<{ name: string; milestone: string; description: string }> = [
@@ -14,11 +17,6 @@ export const COMMANDS: ReadonlyArray<{ name: string; milestone: string; descript
     name: "bundle:audit",
     milestone: "M4",
     description: "Scan bundles and tool outputs for ground-truth leakage",
-  },
-  {
-    name: "investigate",
-    milestone: "M5",
-    description: "Run one investigation (--bundle <id> | --live)",
   },
   {
     name: "bench",
@@ -49,10 +47,24 @@ const defaultLabEnv = (): LabClientEnv => ({
   token: process.env.NS_LAB_TOKEN ?? "",
 });
 
+const defaultInvestigateEnv = (): InvestigateEnv => {
+  const urls = labUrlsFromEnv();
+  return {
+    root: findRepoRoot(),
+    prometheus: urls.prometheus,
+    jaeger: urls.jaeger,
+    opensearch: urls.opensearch,
+    alertmanager: urls.alertmanager,
+    controller: process.env.LAB_CONTROLLER_URL ?? "http://127.0.0.1:7070",
+    controllerToken: process.env.NS_LAB_TOKEN ?? "",
+  };
+};
+
 export function buildProgram(
   out: (line: string) => void = console.log,
   labEnv: () => LabClientEnv = defaultLabEnv,
   scenarioEnv: () => ScenarioCliEnv = defaultScenarioEnv,
+  investigateEnv: () => InvestigateEnv = defaultInvestigateEnv,
 ): Command {
   const program = new Command()
     .name("ns")
@@ -61,6 +73,7 @@ export function buildProgram(
 
   registerLabCommands(program, labEnv, out);
   registerScenarioCommands(program, scenarioEnv, out);
+  registerInvestigateCommand(program, investigateEnv, out);
 
   for (const cmd of COMMANDS) {
     program
