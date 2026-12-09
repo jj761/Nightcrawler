@@ -187,8 +187,12 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
   if (noisy) return fail(`lab never got quiet: ${noisy}`);
 
   let injected = false;
+  let busy = false; // running at the scenario's load rather than the base load
   try {
-    if (s.timing.loadUsers !== base) await deps.controller.setLoad(s.timing.loadUsers);
+    if (s.timing.loadUsers !== base) {
+      busy = true;
+      await deps.controller.setLoad(s.timing.loadUsers);
+    }
     await deps.controller.prepare(s);
 
     const baselineMin = opts.quick ? Math.min(5, s.timing.baselineMin) : s.timing.baselineMin;
@@ -249,7 +253,7 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
 
     await deps.controller.revert();
     injected = false;
-    if (s.timing.loadUsers !== base) await deps.controller.setLoad(base);
+    // Recovery is judged at the scenario's own load, the load its golden baseline was read at (D-044).
     const revertedAt = deps.now().getTime();
     deps.log("  reverted; waiting for recovery");
 
@@ -274,6 +278,10 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
     else if (!manifested) res.reason = "fault did not manifest in the expected signal";
     else if (!res.recovered) res.reason = "lab did not recover within the timeout";
     deps.log(`  ${res.valid ? "VALID" : `INVALID: ${res.reason}`}`);
+    if (busy) {
+      busy = false;
+      await deps.controller.setLoad(base);
+    }
 
     const cooldown = opts.quick ? Math.min(3, s.timing.cooldownMin) : s.timing.cooldownMin;
     await deps.sleep(cooldown * MIN);
@@ -288,7 +296,7 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
         res.revertError = (e as Error).message;
       }
     }
-    if (s.timing.loadUsers !== base) await deps.controller.setLoad(base).catch(() => undefined);
+    if (busy) await deps.controller.setLoad(base).catch(() => undefined);
   }
   res.finishedAt = deps.now().toISOString();
   return res;

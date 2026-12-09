@@ -68,8 +68,13 @@ describe("scenario generator", () => {
     }
   });
 
+  it("leaves no placeholder in any generated scenario, keys included", () => {
+    for (const s of all) expect(JSON.stringify(s), s.id).not.toMatch(/\{[a-zA-Z]\w*\}/);
+  });
+
   it("fills placeholders, keeping numbers as numbers", () => {
     expect(fill({ a: "{n}", b: "x {n} y" }, { n: 3 })).toEqual({ a: 3, b: "x 3 y" });
+    expect(fill({ "{k}": "{v}" }, { k: "ADDR", v: "x:1" })).toEqual({ ADDR: "x:1" });
     expect(() => fill("{nope}", {})).toThrow(/unknown placeholder/);
   });
 
@@ -111,6 +116,7 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
   let down = opts.downAtStart;
   let injectedAt: number | undefined;
   let reverted = false;
+  let load = 5; // frontend traffic follows the Locust user count
   const calls: string[] = [];
   const deps: ValidateDeps = {
     now: () => new Date(t),
@@ -129,7 +135,7 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
       return Promise.resolve(out);
     },
     query: (q) => {
-      if (q.includes('service_name="frontend"')) return Promise.resolve(q.includes("histogram") ? 600 : q.includes("ERROR") ? 0 : 10);
+      if (q.includes('service_name="frontend"')) return Promise.resolve(q.includes("histogram") ? 600 : q.includes("ERROR") ? 0 : 2 * load);
       return Promise.resolve(injectedAt !== undefined && !reverted ? (opts.manifestValue ?? 0) : 0);
     },
     controller: {
@@ -149,7 +155,10 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
         calls.push(`decoy:${c.service}`);
         return Promise.resolve({ id: "D-2" } as never);
       },
-      setLoad: (u) => Promise.resolve(void calls.push(`load:${u}`)),
+      setLoad: (u) => {
+        load = u;
+        return Promise.resolve(void calls.push(`load:${u}`));
+      },
       restart: (svc) => {
         calls.push(`restart:${svc}`);
         down = undefined;
@@ -163,6 +172,14 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
 describe("validation runner", () => {
   const crash = main.find((s) => s.family === "container.crash")!;
   const withDecoys = main.find((s) => s.decoys.some((d) => d.minutesBefore > 0))!;
+
+  it("judges recovery at the scenario's load before restoring the base load", async () => {
+    const busy = { ...crash, timing: { ...crash.timing, loadUsers: 10 } };
+    const lab = simLab(busy, { alert: "ContainerDown", manifestValue: 0 });
+    const r = await validateScenario(busy, lab.deps, { quick: true });
+    expect(r.recovered, r.reason).toBe(true);
+    expect(lab.calls.filter((c) => c.startsWith("load:"))).toEqual(["load:10", "load:5"]);
+  });
 
   it("passes when the expected alert fires and the fault manifests", async () => {
     const lab = simLab(crash, { alert: "ContainerDown", manifestValue: 0 });

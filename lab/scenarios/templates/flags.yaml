@@ -110,7 +110,8 @@
 - family: flag.adHighCpu
   idCode: FLAG-ADCPU
   count: 3
-  loadUsers: [5, 8, 12]
+  # D-044: at 5 users ad sits at ~0.56 of its CPU limit and p95 stays under 50 ms.
+  loadUsers: [10, 12, 15]
   variants: [{}]
   description: Ad service burns CPU on every request
   fault: { kind: flag, params: { flag: adHighCpu, variant: "on" } }
@@ -163,9 +164,10 @@
   atRisk: true
   timing: { observeAfterAlertSec: 420 }
   variants:
-    - { variant: "100x" }
-    - { variant: "1000x" }
-    - { variant: "10000x" }
+    # D-044: 1000x at 5 users peaks at ~97% of the limit and the GC keeps it alive for 25 min.
+    - { variant: "1000x", $loadUsers: [12] }
+    - { variant: "10000x", $loadUsers: [5] }
+    - { variant: "10000x", $loadUsers: [10] }
   description: Email service leaks memory on every confirmation ({variant})
   fault: { kind: flag, params: { flag: emailMemoryLeak, variant: "{variant}" } }
   groundTruth:
@@ -211,7 +213,8 @@
     mechanism: shipping adds a {delay} delay to quotes for international addresses
     remediations: [{ action: escalate_to_owner, target: shipping }]
   expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
-  manifest: [{ signal: p95_ms, component: shipping, op: ratio_gt, value: 3 }]
+  # D-044: only international quotes are slow, so shipping p95 flickers; checkout carries the delay.
+  manifest: [{ signal: p95_ms, component: checkout, op: ratio_gt, value: 3 }]
 
 - family: flag.imageSlowLoad
   idCode: FLAG-IMGSLOW

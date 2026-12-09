@@ -21,11 +21,13 @@ const FLAGS = `{
 function fakeLab() {
   const containers: Record<string, { state: string; policy: { Name: string } }> = {
     cart: { state: "running", policy: { Name: "unless-stopped" } },
+    "load-generator": { state: "running", policy: { Name: "unless-stopped" } },
   };
   let flagFile = Buffer.from(FLAGS);
   const helpers: HelperRun[] = [];
   const deploys: DeployRecord[] = [];
   let users = 5;
+  let stalled = false; // Locust stuck mid-ramp: swarms are ignored until it restarts
   const served = (flag: string, probe: Record<string, unknown>) => {
     const def = (JSON.parse(flagFile.toString()) as { flags: Record<string, { defaultVariant: string; targeting?: { if: [unknown, string, string] } }> }).flags[flag];
     if (def?.targeting) return probe.product_id === "OLJCESPC7Z" ? def.targeting.if[1] : def.targeting.if[2];
@@ -40,7 +42,11 @@ function fakeLab() {
     inspect: (s) => Promise.resolve({ id: s, state: containers[s]!.state, restartPolicy: containers[s]!.policy }),
     setRestartPolicy: (s, p) => done(() => (containers[s]!.policy = p)),
     kill: (s) => done(() => (containers[s]!.state = "exited")),
-    start: (s) => done(() => (containers[s]!.state = "running")),
+    start: (s) =>
+      done(() => {
+        containers[s]!.state = "running";
+        if (s === "load-generator") [users, stalled] = [5, false];
+      }),
     pause: (s) => done(() => (containers[s]!.state = "paused")),
     unpause: (s) => done(() => (containers[s]!.state = "running")),
     helper: (run) => {
@@ -54,7 +60,7 @@ function fakeLab() {
       }
       if (url.endsWith("/stats/requests")) return ok(`${JSON.stringify({ user_count: users })}\n200`);
       if (url.endsWith("/swarm")) {
-        users = Number(run.cmd.find((a) => a.startsWith("user_count="))!.split("=")[1]);
+        if (!stalled) users = Number(run.cmd.find((a) => a.startsWith("user_count="))!.split("=")[1]);
         return ok('{"success":true}\n200');
       }
       return ok("");
@@ -75,7 +81,7 @@ function fakeLab() {
     deploys: (s) => deploys.filter((d) => d.service === s),
     sleep: () => Promise.resolve(),
   };
-  return { ops, containers, helpers, deploys, flagBytes: () => flagFile, users: () => users };
+  return { ops, containers, helpers, deploys, flagBytes: () => flagFile, users: () => users, stall: () => void (stalled = true) };
 }
 
 const stateFile = () => join(mkdtempSync(join(tmpdir(), "ns-faults-")), "active.json");
@@ -149,6 +155,16 @@ describe("fault injectors", () => {
     expect(lab.users()).toBe(60);
     await inj.revertAll();
     expect(lab.users()).toBe(5);
+  });
+
+  it("traffic: restarts a Locust that stalls mid-surge, then restores the user count", async () => {
+    const lab = fakeLab();
+    const inj = new FaultInjector(stateFile(), lab.ops);
+    await inj.inject("S-7", { kind: "traffic", params: { users: 60, spawnRate: 10 } });
+    lab.stall();
+    await inj.revertAll();
+    expect(lab.users()).toBe(5);
+    expect(lab.containers["load-generator"]!.state).toBe("running");
   });
 
   it("is idempotent per scenario and refuses a second scenario", async () => {

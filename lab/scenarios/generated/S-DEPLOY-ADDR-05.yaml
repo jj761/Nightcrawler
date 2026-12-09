@@ -11,7 +11,7 @@ fault:
     change: config
     service: shipping
     env:
-      "{key}": http://quote-api:8090
+      QUOTE_ADDR: http://quote-api:8090
     message: Switch shipping to the quote-api hostname
 groundTruth:
   components:

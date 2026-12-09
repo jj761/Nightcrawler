@@ -11,7 +11,7 @@ fault:
     change: config
     service: frontend
     env:
-      "{key}": recommendation:9010
+      RECOMMENDATION_ADDR: recommendation:9010
     message: Update recommendation port after service migration
 groundTruth:
   components:

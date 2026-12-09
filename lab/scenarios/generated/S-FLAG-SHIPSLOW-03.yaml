@@ -26,7 +26,7 @@ expect:
   withinSec: 480
 manifest:
   - signal: p95_ms
-    component: shipping
+    component: checkout
     op: ratio_gt
     value: 3
 decoys:

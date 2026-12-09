@@ -49,7 +49,7 @@
   spares: 1
   atRisk: true
   variants:
-    - { service: recommendation, memory: "40M", message: Right-size recommendation memory limit }
+    - { service: recommendation, memory: "32M", message: Right-size recommendation memory limit }
     - { service: cart, memory: "36M", message: Lower cart memory limit to match observed usage }
     - { service: ad, memory: "160M", message: Reduce ad memory limit after capacity review }
   description: A resources deploy cuts {service}'s memory limit to {memory}

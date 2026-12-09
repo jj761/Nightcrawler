@@ -14,7 +14,7 @@ import {
   findServiceContainer,
   labUrlsFromEnv,
   readScenarios,
-  swarm,
+  setUsers,
   startPoisoner,
   labPaths,
   listLabContainers,
@@ -87,7 +87,7 @@ const app = createControllerApp({
   },
   faults,
   scenario: (id) => readScenarios(paths.scenariosGenerated).find((s) => s.id === id),
-  setLoad: (users) => swarm(labOps, users, Math.max(5, Math.ceil(users / 5))),
+  setLoad: (users) => setUsers(labOps, users),
   health: async () => {
     try {
       await docker.ping();

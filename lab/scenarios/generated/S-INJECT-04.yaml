@@ -14,7 +14,7 @@ fault:
         change: config
         service: checkout
         env:
-          "{key}": http://shipping:50051
+          SHIPPING_ADDR: http://shipping:50051
         message: Move checkout to the shipping gRPC port
 groundTruth:
   components:

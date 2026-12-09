@@ -11,7 +11,7 @@ fault:
     change: config
     service: frontend
     env:
-      "{key}": ads:9555
+      AD_ADDR: ads:9555
     message: Rename ad service host in frontend config
 groundTruth:
   components:

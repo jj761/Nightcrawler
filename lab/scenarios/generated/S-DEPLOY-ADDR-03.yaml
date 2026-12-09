@@ -11,7 +11,7 @@ fault:
     change: config
     service: frontend
     env:
-      "{key}": product-catalog.internal:3550
+      PRODUCT_CATALOG_ADDR: product-catalog.internal:3550
     message: Use internal DNS name for product catalog
 groundTruth:
   components:

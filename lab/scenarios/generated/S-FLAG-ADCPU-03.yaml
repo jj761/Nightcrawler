@@ -52,4 +52,4 @@ timing:
   baselineMin: 10
   observeAfterAlertSec: 300
   cooldownMin: 5
-  loadUsers: 12
+  loadUsers: 15

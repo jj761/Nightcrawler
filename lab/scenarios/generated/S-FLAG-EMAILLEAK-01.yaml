@@ -4,12 +4,12 @@ family: flag.emailMemoryLeak
 split: test
 spare: false
 seed: 4046745912
-description: Email service leaks memory on every confirmation (100x)
+description: Email service leaks memory on every confirmation (1000x)
 fault:
   kind: flag
   params:
     flag: emailMemoryLeak
-    variant: 100x
+    variant: 1000x
 groundTruth:
   components:
     - email
@@ -40,4 +40,4 @@ timing:
   baselineMin: 10
   observeAfterAlertSec: 420
   cooldownMin: 5
-  loadUsers: 5
+  loadUsers: 12

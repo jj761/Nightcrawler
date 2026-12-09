@@ -30,10 +30,10 @@ expect:
     - QueueConsumerLagging
   withinSec: 480
 manifest:
-  - signal: p95_ms
+  - signal: request_rate
     component: product-catalog
-    op: ratio_gt
-    value: 3
+    op: ratio_lt
+    value: 0.3
 decoys:
   - kind: harmless_deploy
     minutesBefore: 8

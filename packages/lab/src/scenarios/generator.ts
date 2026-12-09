@@ -77,7 +77,8 @@ export function fill(value: unknown, vars: Record<string, unknown>): unknown {
   }
   if (Array.isArray(value)) return value.map((v) => fill(v, vars));
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, vars)]));
+    // Keys are templated too (an env var name can be a placeholder).
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [String(fill(k, vars)), fill(v, vars)]));
   }
   return value;
 }

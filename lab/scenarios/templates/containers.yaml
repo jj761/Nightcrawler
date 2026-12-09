@@ -41,7 +41,7 @@
     - { service: shipping, $manifest: [{ signal: request_rate, component: shipping, op: ratio_lt, value: 0.3 }] }
     - { service: quote, $manifest: [{ signal: request_rate, component: quote, op: ratio_lt, value: 0.3 }] }
     - { service: valkey-cart, $manifest: [{ signal: p95_ms, component: cart, op: ratio_gt, value: 3 }] }
-    - { service: astronomy-db, $manifest: [{ signal: p95_ms, component: product-catalog, op: ratio_gt, value: 3 }] }
+    - { service: astronomy-db, $manifest: [{ signal: request_rate, component: product-catalog, op: ratio_lt, value: 0.3 }] }
     - { service: kafka, $manifest: [{ signal: p95_ms, component: checkout, op: ratio_gt, value: 2 }] }
   description: "{service} hangs: the process is frozen but the container looks up"
   fault: { kind: container, params: { action: hang, service: "{service}" } }

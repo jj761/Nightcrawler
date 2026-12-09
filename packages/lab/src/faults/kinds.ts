@@ -177,7 +177,7 @@ export async function revertFault(ops: LabOps, undo: Undo): Promise<void> {
       return;
     }
     case "traffic": {
-      await swarm(ops, undo.previousUsers, Math.max(1, undo.previousUsers));
+      await setUsers(ops, undo.previousUsers);
       return;
     }
   }
@@ -216,4 +216,29 @@ export async function swarm(ops: LabOps, users: number, spawnRate: number): Prom
     form: { user_count: String(users), spawn_rate: String(spawnRate) },
   });
   if (r.status !== 200) throw new Error(`locust swarm: HTTP ${r.status} ${r.body.slice(0, 200)}`);
+}
+
+const LOAD_GENERATOR = "load-generator";
+
+/**
+ * Swarm to `users` and confirm Locust got there. After a big surge Locust can stall mid-ramp
+ * (browser users exhaust its memory) and ignore the swarm, leaving the lab overloaded; then the
+ * load generator is restarted and swarmed again (D-044).
+ */
+export async function setUsers(ops: LabOps, users: number): Promise<void> {
+  const at = () => locustUsers(ops).catch(() => -1);
+  await swarm(ops, users, Math.max(5, users)).catch(() => undefined);
+  for (let i = 0; i < 12; i++) {
+    if ((await at()) === users) return;
+    await ops.sleep(5_000);
+  }
+  await ops.kill(LOAD_GENERATOR);
+  await ops.start(LOAD_GENERATOR);
+  for (let i = 0; i < 24 && (await at()) < 0; i++) await ops.sleep(5_000);
+  await swarm(ops, users, Math.max(5, users));
+  for (let i = 0; i < 12; i++) {
+    if ((await at()) === users) return;
+    await ops.sleep(5_000);
+  }
+  throw new Error(`locust did not reach ${users} users after a restart`);
 }

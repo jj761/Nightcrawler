@@ -11,7 +11,7 @@ fault:
     change: config
     service: checkout
     env:
-      "{key}": currency-v2:7001
+      CURRENCY_ADDR: currency-v2:7001
     message: Point checkout at the new currency endpoint
 groundTruth:
   components:
