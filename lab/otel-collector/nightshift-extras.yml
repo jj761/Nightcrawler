@@ -1,0 +1,16 @@
+# Loaded last by the demo's collector (OTEL_COLLECTOR_CONFIG_EXTRAS, set in
+# lab/compose/nightshift.env). D-046.
+#
+# The span metrics connector keys its counters by the full resource attribute set
+# and never expires them. When a service restarts (a deploy, a crash, a heal), the new
+# process gets a second entry that maps to the same Prometheus series as the old one,
+# whose frozen counter keeps being sent and wins: the service's span metrics go flat
+# (rate 0) until the collector restarts. Keying by service identity makes a restarted
+# service continue the same counters, and expiring idle entries bounds the cache.
+connectors:
+  span_metrics:
+    resource_metrics_key_attributes:
+      - service.name
+      - telemetry.sdk.language
+      - telemetry.sdk.name
+    metrics_expiration: 5m

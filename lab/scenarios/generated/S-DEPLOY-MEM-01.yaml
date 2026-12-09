@@ -4,14 +4,14 @@ family: deploy.memoryCut
 split: dev
 spare: false
 seed: 2376825652
-description: A resources deploy cuts recommendation's memory limit to 32M
+description: A resources deploy cuts recommendation's memory limit to 24M
 fault:
   kind: deploy
   params:
     change: resources
     service: recommendation
     limits:
-      memory: 32M
+      memory: 24M
     message: Right-size recommendation memory limit
 groundTruth:
   components:
@@ -20,7 +20,7 @@ groundTruth:
     - bad_deploy_config
     - memory_leak_or_oom
     - dependency_unavailable
-  mechanism: a deploy cut recommendation's memory limit to 32M, below what it needs, so it is OOM-killed and restarts
+  mechanism: a deploy cut recommendation's memory limit to 24M, below what it needs, so it is OOM-killed and restarts
   remediations:
     - action: rollback_deploy
       target: $deploy
