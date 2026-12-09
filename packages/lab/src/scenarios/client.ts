@@ -49,8 +49,11 @@ export class ControllerClient {
   async deploy(change: DeployChange): Promise<DeployRecord> {
     return this.call<DeployRecord>("POST", "/deploys", deployRequest(change));
   }
-  async setLoad(users: number): Promise<void> {
-    await this.call("POST", "/load", { users });
+  async setLoad(users: number, fresh = false): Promise<void> {
+    await this.call("POST", "/load", fresh ? { users, fresh } : { users });
+  }
+  async rollback(deployId: string): Promise<DeployRecord> {
+    return this.call<DeployRecord>("POST", "/actions/rollback", { deployId });
   }
   async restart(service: string): Promise<void> {
     await this.call("POST", "/actions/restart", { service });
@@ -120,7 +123,10 @@ export function httpValidateDeps(paths: LabPaths, ep: LabEndpoints, log: (l: str
         await ctl.revert();
       },
       deploy: (c) => ctl.deploy(c),
-      setLoad: (u) => ctl.setLoad(u),
+      rollback: async (id) => {
+        await ctl.rollback(id);
+      },
+      setLoad: (u, fresh) => ctl.setLoad(u, fresh),
       restart: (svc) => ctl.restart(svc),
     },
   };

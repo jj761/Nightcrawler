@@ -19,8 +19,10 @@
     categories: [traffic_surge]
     mechanism: user traffic rose sharply and the shop slowed down under the load
     remediations: [{ action: escalate_to_owner, target: frontend }, { action: no_action, target: traffic }]
-  expect: { alerts: [FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh], withinSec: 480 }
-  manifest: [{ signal: request_rate, component: frontend, op: ratio_gt, value: 2.5 }]
+  # D-047: the lab saturates and throughput falls back within minutes, so TrafficSurge is expected
+  # and the manifest asks for a 1.5x rise.
+  expect: { alerts: [TrafficSurge, FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh], withinSec: 480 }
+  manifest: [{ signal: request_rate, component: frontend, op: ratio_gt, value: 1.5 }]
 
 - family: composite.injection
   idCode: INJECT

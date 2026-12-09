@@ -95,8 +95,9 @@
 - family: flag.adHighCpu
   idCode: FLAG-ADCPU
   count: 3
-  # D-044: at 5 users ad sits at ~0.56 of its CPU limit and p95 stays under 50 ms.
-  loadUsers: [10, 12, 15]
+  # D-047: the flag burns ~6 host cores whatever the load; ad now has a 1-CPU limit in the lab,
+  # so the burn saturates it and throttling slows ad requests.
+  loadUsers: [5, 10, 12]
   variants: [{}]
   description: Ad service burns CPU on every request
   fault: { kind: flag, params: { flag: adHighCpu, variant: "on" } }
@@ -105,7 +106,7 @@
     categories: [cpu_saturation, application_slowness]
     mechanism: ad service saturates its CPU and slows down ad requests
     remediations: [{ action: escalate_to_owner, target: ad }]
-  expect: { alerts: [ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
+  expect: { alerts: [ContainerCpuSaturated, ServiceLatencyHigh, FrontendLatencyHigh], withinSec: 480 }
   manifest: [{ signal: p95_ms, component: ad, op: ratio_gt, value: 2 }]
 
 - family: flag.adManualGc
@@ -161,7 +162,8 @@
     mechanism: email service leaks memory on each order confirmation until it is killed for exceeding its limit
     remediations: [{ action: restart_service, target: email }, { action: escalate_to_owner, target: email }]
   expect: { alerts: [ContainerRestarting, ContainerDown, ServiceErrorRateHigh, ServiceLatencyHigh], withinSec: 1500 }
-  manifest: [{ signal: memory_ratio, component: email, op: abs_gt, value: 0.8 }]
+  # D-047: email is OOM-killed and restarts, so memory is low again when it is read; count the restart.
+  manifest: [{ signal: restarts, component: email, op: abs_gt, value: 0.5 }]
 
 - family: flag.kafkaQueueProblems
   idCode: FLAG-KAFKA

@@ -39,7 +39,7 @@ export interface ControllerDeps {
   /** Generated scenario files, by id. */
   scenario: (id: string) => Scenario | undefined;
   /** Set the Locust user count (scenario load). */
-  setLoad: (users: number) => Promise<void>;
+  setLoad: (users: number, fresh?: boolean) => Promise<void>;
 }
 
 class HttpError extends Error {
@@ -211,8 +211,8 @@ export function createControllerApp(deps: ControllerDeps): express.Express {
   });
 
   app.post("/load", async (req, res) => {
-    const { users } = parse(z.object({ users: z.number().int().min(1).max(200) }), req.body);
-    await deps.setLoad(users);
+    const { users, fresh } = parse(z.object({ users: z.number().int().min(1).max(200), fresh: z.boolean().optional() }), req.body);
+    await deps.setLoad(users, fresh ?? false);
     res.json({ users });
   });
 

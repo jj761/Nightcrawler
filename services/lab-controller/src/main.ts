@@ -87,7 +87,7 @@ const app = createControllerApp({
   },
   faults,
   scenario: (id) => readScenarios(paths.scenariosGenerated).find((s) => s.id === id),
-  setLoad: (users) => setUsers(labOps, users),
+  setLoad: (users, fresh) => setUsers(labOps, users, { fresh: fresh ?? false }),
   health: async () => {
     try {
       await docker.ping();

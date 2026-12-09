@@ -61,11 +61,15 @@ export interface Golden {
   p95?: number;
 }
 
-/** Recovered when frontend traffic is within ±20 %, errors within +2 points and p95 within 20 % (+100 ms slack). */
+/**
+ * Recovered when frontend traffic is at least 80 % of baseline, errors within +2 points and p95 within
+ * 20 % (+100 ms slack). Traffic above baseline is not a symptom: browser users keep ramping after the
+ * baseline is read, so a two-sided rate check failed healthy labs (D-047).
+ */
 export function goldenRecovered(base: Golden, now: Golden): boolean {
   const ok = (v: number | undefined) => v !== undefined && !Number.isNaN(v);
   if (!ok(now.rate) || !ok(now.errors) || !ok(now.p95)) return false;
-  const rateOk = !ok(base.rate) || base.rate === 0 || Math.abs((now.rate as number) / (base.rate as number) - 1) <= 0.2;
+  const rateOk = !ok(base.rate) || base.rate === 0 || (now.rate as number) >= (base.rate as number) * 0.8;
   const errOk = (now.errors as number) <= (ok(base.errors) ? (base.errors as number) : 0) + 0.02;
   const p95Ok = !ok(base.p95) || (now.p95 as number) <= (base.p95 as number) * 1.2 + 100;
   return rateOk && errOk && p95Ok;

@@ -224,13 +224,18 @@ const LOAD_GENERATOR = "load-generator";
  * Swarm to `users` and confirm Locust got there. After a big surge Locust can stall mid-ramp
  * (browser users exhaust its memory) and ignore the swarm, leaving the lab overloaded; then the
  * load generator is restarted and swarmed again (D-044).
+ *
+ * `fresh` restarts it first: its browser users leak headless Chromium instances that outlive a
+ * drop in the user count, and after a few surges they starve the lab of CPU (D-047).
  */
-export async function setUsers(ops: LabOps, users: number): Promise<void> {
+export async function setUsers(ops: LabOps, users: number, opts: { fresh?: boolean } = {}): Promise<void> {
   const at = () => locustUsers(ops).catch(() => -1);
-  await swarm(ops, users, Math.max(5, users)).catch(() => undefined);
-  for (let i = 0; i < 12; i++) {
-    if ((await at()) === users) return;
-    await ops.sleep(5_000);
+  if (!opts.fresh) {
+    await swarm(ops, users, Math.max(5, users)).catch(() => undefined);
+    for (let i = 0; i < 12; i++) {
+      if ((await at()) === users) return;
+      await ops.sleep(5_000);
+    }
   }
   await ops.kill(LOAD_GENERATOR);
   await ops.start(LOAD_GENERATOR);

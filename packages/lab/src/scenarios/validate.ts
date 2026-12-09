@@ -38,7 +38,10 @@ export interface ValidateDeps {
     inject(s: Scenario): Promise<ActiveFault[]>;
     revert(): Promise<void>;
     deploy(change: DeployChange): Promise<DeployRecord>;
-    setLoad(users: number): Promise<void>;
+    /** Roll back a deploy (used to undo this scenario's decoys). */
+    rollback(deployId: string): Promise<void>;
+    /** `fresh` restarts the load generator first (D-047). */
+    setLoad(users: number, fresh?: boolean): Promise<void>;
     /** Restart a target (the remediation action), used only to heal a lab with no fault active. */
     restart(service: string): Promise<void>;
   };
@@ -73,7 +76,7 @@ export interface ValidationResult {
   startedAt: string;
   injectedAt?: string;
   deployId?: string;
-  decoys: Array<{ minutesBefore: number; service: string; deployId?: string; error?: string }>;
+  decoys: Array<{ minutesBefore: number; service: string; deployId?: string; error?: string; undone?: boolean }>;
   firstAlert?: { alertname: string; service?: string; latencySec: number };
   alertsSeen: string[];
   /** Targets restarted while waiting for a quiet lab (down with no fault active). */
@@ -146,6 +149,22 @@ async function applyDecoy(deps: ValidateDeps, d: Decoy): Promise<ValidationResul
   }
 }
 
+/**
+ * Roll back this scenario's decoys, newest first, so they never pile up across scenarios. A decoy
+ * is computed against the base config; left in place, the next "raise" could lower a limit (D-047).
+ */
+async function undoDecoys(deps: ValidateDeps, decoys: ValidationResult["decoys"]): Promise<void> {
+  for (const d of [...decoys].reverse()) {
+    if (!d.deployId || d.undone) continue;
+    try {
+      await deps.controller.rollback(d.deployId);
+      d.undone = true;
+    } catch (e) {
+      deps.log(`  decoy ${d.deployId} rollback failed: ${(e as Error).message}`);
+    }
+  }
+}
+
 /** Sleep until `at`, applying any decoys whose time comes first. */
 async function sleepUntil(deps: ValidateDeps, at: number, pending: Array<{ at: number; decoy: Decoy }>, done: ValidationResult["decoys"]) {
   for (;;) {
@@ -183,6 +202,8 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
   };
 
   deps.log(`${s.id} (${s.family}): ${s.description}`);
+  // A fresh load generator per scenario: its browser users leak Chromium processes (D-047).
+  await deps.controller.setLoad(base, true);
   const noisy = await waitQuiet(deps, opts.quietTimeoutMin ?? 20, res.healed);
   if (noisy) return fail(`lab never got quiet: ${noisy}`);
 
@@ -278,6 +299,7 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
     else if (!manifested) res.reason = "fault did not manifest in the expected signal";
     else if (!res.recovered) res.reason = "lab did not recover within the timeout";
     deps.log(`  ${res.valid ? "VALID" : `INVALID: ${res.reason}`}`);
+    await undoDecoys(deps, res.decoys);
     if (busy) {
       busy = false;
       await deps.controller.setLoad(base);
@@ -296,6 +318,7 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
         res.revertError = (e as Error).message;
       }
     }
+    await undoDecoys(deps, res.decoys);
     if (busy) await deps.controller.setLoad(base).catch(() => undefined);
   }
   res.finishedAt = deps.now().toISOString();

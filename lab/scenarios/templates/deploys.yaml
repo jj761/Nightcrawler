@@ -39,10 +39,11 @@
   groundTruth:
     components: [cart]
     categories: [bad_deploy_config, cache_failure]
-    mechanism: a deploy changed cart's VALKEY_ADDR to an address where valkey-cart is not reachable, so cart operations fail
+    mechanism: a deploy changed cart's VALKEY_ADDR to an address where valkey-cart is not reachable, so cart fails at startup and keeps restarting
     remediations: [{ action: rollback_deploy, target: $deploy }]
-  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
-  manifest: [{ signal: error_ratio, component: cart, op: abs_gt, value: 0.05 }]
+  # D-047: cart crash-loops instead of returning errors, so it emits no spans; judge it at the frontend.
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ContainerRestarting], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: frontend, op: abs_gt, value: 0.05 }]
 
 - family: deploy.cpuCut
   idCode: DEPLOY-CPU

@@ -22,6 +22,7 @@ groundTruth:
       target: ad
 expect:
   alerts:
+    - ContainerCpuSaturated
     - ServiceLatencyHigh
     - FrontendLatencyHigh
   withinSec: 480
@@ -44,4 +45,4 @@ timing:
   baselineMin: 10
   observeAfterAlertSec: 300
   cooldownMin: 5
-  loadUsers: 12
+  loadUsers: 10

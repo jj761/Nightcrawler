@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { DeployRecord } from "../src/deploys.ts";
 import { FaultInjector, readActive } from "../src/faults/injector.ts";
-import { parseNetDevice, setFlagVariant, targetingProbe } from "../src/faults/kinds.ts";
+import { parseNetDevice, setFlagVariant, setUsers, targetingProbe } from "../src/faults/kinds.ts";
 import { helperArgs, type HelperRun, type LabOps } from "../src/faults/ops.ts";
 import { poisonRequest } from "../src/faults/poisoner.ts";
 
@@ -164,6 +164,16 @@ describe("fault injectors", () => {
     lab.stall();
     await inj.revertAll();
     expect(lab.users()).toBe(5);
+    expect(lab.containers["load-generator"]!.state).toBe("running");
+  });
+
+  it("traffic: a fresh load restarts the load generator before swarming", async () => {
+    const lab = fakeLab();
+    const killed: string[] = [];
+    const ops: LabOps = { ...lab.ops, kill: (s) => (killed.push(s), lab.ops.kill(s)) };
+    await setUsers(ops, 8, { fresh: true });
+    expect(killed).toEqual(["load-generator"]);
+    expect(lab.users()).toBe(8);
     expect(lab.containers["load-generator"]!.state).toBe("running");
   });
 

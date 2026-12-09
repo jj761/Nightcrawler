@@ -106,6 +106,7 @@ describe("manifestation checks", () => {
   it("decides recovery from frontend golden signals", () => {
     expect(goldenRecovered({ rate: 10, errors: 0.01, p95: 600 }, { rate: 11, errors: 0.02, p95: 700 })).toBe(true);
     expect(goldenRecovered({ rate: 10, errors: 0.01, p95: 600 }, { rate: 5, errors: 0.01, p95: 600 })).toBe(false);
+    expect(goldenRecovered({ rate: 10, errors: 0.01, p95: 600 }, { rate: 14, errors: 0.01, p95: 600 })).toBe(true);
     expect(goldenRecovered({ rate: 10, errors: 0.01, p95: 600 }, { rate: 10, errors: 0.2, p95: 600 })).toBe(false);
   });
 });
@@ -153,11 +154,12 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
       },
       deploy: (c) => {
         calls.push(`decoy:${c.service}`);
-        return Promise.resolve({ id: "D-2" } as never);
+        return Promise.resolve({ id: `D-${c.service}` } as never);
       },
-      setLoad: (u) => {
+      rollback: (id) => Promise.resolve(void calls.push(`rollback:${id}`)),
+      setLoad: (u, fresh) => {
         load = u;
-        return Promise.resolve(void calls.push(`load:${u}`));
+        return Promise.resolve(void calls.push(`load:${u}${fresh ? "!" : ""}`));
       },
       restart: (svc) => {
         calls.push(`restart:${svc}`);
@@ -178,7 +180,7 @@ describe("validation runner", () => {
     const lab = simLab(busy, { alert: "ContainerDown", manifestValue: 0 });
     const r = await validateScenario(busy, lab.deps, { quick: true });
     expect(r.recovered, r.reason).toBe(true);
-    expect(lab.calls.filter((c) => c.startsWith("load:"))).toEqual(["load:10", "load:5"]);
+    expect(lab.calls.filter((c) => c.startsWith("load:"))).toEqual(["load:5!", "load:10", "load:5"]);
   });
 
   it("passes when the expected alert fires and the fault manifests", async () => {
@@ -202,7 +204,7 @@ describe("validation runner", () => {
   it("restarts a target left down with no fault active, then proceeds", async () => {
     const lab = simLab(crash, { alert: "ContainerDown", downAtStart: "product-catalog" });
     const r = await validateScenario(crash, lab.deps, { quick: true });
-    expect(lab.calls[0]).toBe("restart:product-catalog");
+    expect(lab.calls.slice(0, 2)).toEqual(["load:5!", "restart:product-catalog"]);
     expect(r.healed).toEqual(["product-catalog"]);
     expect(r.valid, r.reason).toBe(true);
   });
@@ -223,5 +225,15 @@ describe("validation runner", () => {
     const decoys = lab.calls.map((c, i) => [c, i] as const).filter(([c]) => c.startsWith("decoy:"));
     const before = withDecoys.decoys.filter((d) => d.minutesBefore > 0).length;
     expect(decoys.filter(([, i]) => i < inj)).toHaveLength(before);
+  });
+
+  it("rolls back every decoy after the verdict, newest first", async () => {
+    const lab = simLab(withDecoys, { alert: withDecoys.expect.alerts[0], manifestValue: 1e6 });
+    await validateScenario(withDecoys, lab.deps, { quick: true });
+    const applied = lab.calls.filter((c) => c.startsWith("decoy:")).map((c) => `rollback:D-${c.slice(6)}`);
+    const rolled = lab.calls.filter((c) => c.startsWith("rollback:"));
+    expect(applied.length).toBeGreaterThan(0);
+    expect(rolled).toEqual([...applied].reverse());
+    expect(lab.calls.lastIndexOf("revert")).toBeLessThan(lab.calls.indexOf(rolled[0]!));
   });
 });

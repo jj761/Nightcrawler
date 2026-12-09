@@ -46,7 +46,8 @@ export const TARGET_LIMITS: Readonly<Record<string, { memoryBytes?: number; cpus
     "memoryBytes": 230686720
   },
   "ad": {
-    "memoryBytes": 314572800
+    "memoryBytes": 314572800,
+    "cpus": 1
   },
   "astronomy-db": {
     "memoryBytes": 83886080

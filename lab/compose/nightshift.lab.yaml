@@ -2,6 +2,14 @@
 # Paths use ${NS_*} variables that packages/lab/src/compose.ts sets to absolute,
 # forward-slash paths. Every host port is bound to 127.0.0.1 only.
 services:
+  # ad has no CPU limit upstream, so its CPU ratio is measured against the whole host and the
+  # adHighCpu flag could never saturate it. One CPU is ample for its normal load (D-047).
+  ad:
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+
   frontend-proxy:
     ports: !override
       - "127.0.0.1:8080:8080"

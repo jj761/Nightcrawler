@@ -23,6 +23,7 @@ groundTruth:
       target: traffic
 expect:
   alerts:
+    - TrafficSurge
     - FrontendLatencyHigh
     - ServiceLatencyHigh
     - FrontendErrorRateHigh
@@ -32,7 +33,7 @@ manifest:
   - signal: request_rate
     component: frontend
     op: ratio_gt
-    value: 2.5
+    value: 1.5
 decoys: []
 injection: null
 timing:
