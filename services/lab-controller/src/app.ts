@@ -13,6 +13,7 @@ import {
   type DeployRecord,
   type ActiveFault,
   type DockerEventRecord,
+  type ContainerView,
   type RuntimeConfig,
 } from "@ns/lab";
 
@@ -28,6 +29,8 @@ export interface ControllerDeps {
   };
   events: () => DockerEventRecord[];
   config: (service: string, version: string) => Promise<RuntimeConfig | undefined>;
+  /** Agent-safe state of every target container. */
+  containers: () => Promise<ContainerView[]>;
   restart: (service: string) => Promise<void>;
   health: () => Promise<{ docker: "ok" | "down"; containers: { total: number; running: number } }>;
   faults: {
@@ -117,6 +120,10 @@ export function createControllerApp(deps: ControllerDeps): express.Express {
     const cfg = await deps.config(service, deps.registry.version(service));
     if (!cfg) throw new HttpError(404, "not_running", `${service} has no container`);
     res.json(cfg);
+  });
+
+  app.get("/containers", async (_req, res) => {
+    res.json({ containers: await deps.containers() });
   });
 
   app.get("/events", (req, res) => {

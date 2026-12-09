@@ -8,6 +8,7 @@ import {
   FaultInjector,
   TARGET_SERVICES,
   buildCodeImage,
+  containerStatus,
   composeAsync,
   createDocker,
   dockerLabOps,
@@ -78,6 +79,13 @@ const app = createControllerApp({
   registry,
   events: () => readEventLog(paths.dockerEventsLog),
   config: (service, version) => runtimeConfig(docker, service, version),
+  containers: async () => {
+    const log = readEventLog(paths.dockerEventsLog);
+    const starts = (service: string, since: number) =>
+      log.filter((e) => e.service === service && e.role !== "chaos" && e.action === "start" && Date.parse(e.at) >= since - 1000).length;
+    const views = await Promise.all(TARGET_SERVICES.map((s) => containerStatus(docker, s, starts)));
+    return views.filter((v): v is NonNullable<typeof v> => v !== undefined);
+  },
   restart: async (service) => {
     const c = await findServiceContainer(docker, service);
     if (!c) throw new Error(`${service} has no container`);

@@ -46,6 +46,7 @@ function deps(over: Partial<ControllerDeps> = {}): ControllerDeps {
       { at: "2026-12-07T10:00:01.000Z", timeNano: "2", containerId: "x", service: "cart", role: "target", action: "die", exitCode: 137 },
     ],
     config: (service, version) => Promise.resolve({ service, version, image: "img", env: { A: "1" }, limits: {} }),
+    containers: () => Promise.resolve([{ service: "cart", state: "running", restarts: 0, limits: {} }]),
     restart: () => Promise.resolve(),
     health: () => Promise.resolve({ docker: "ok", containers: { total: 30, running: 30 } }),
     faults: {
