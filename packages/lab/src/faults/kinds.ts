@@ -177,7 +177,8 @@ export async function revertFault(ops: LabOps, undo: Undo): Promise<void> {
       return;
     }
     case "traffic": {
-      await setUsers(ops, undo.previousUsers);
+      // Fresh: the surge's browser users leave Chromium processes behind that keep the lab slow (D-050).
+      await setUsers(ops, undo.previousUsers, { fresh: true });
       return;
     }
   }

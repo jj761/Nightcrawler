@@ -23,7 +23,7 @@ expect:
   alerts:
     - ServiceLatencyHigh
     - FrontendLatencyHigh
-  withinSec: 480
+  withinSec: 900
 manifest:
   - signal: p95_ms
     component: checkout

@@ -167,6 +167,18 @@ describe("fault injectors", () => {
     expect(lab.containers["load-generator"]!.state).toBe("running");
   });
 
+  it("traffic: the revert restarts the load generator to shed the surge's browsers", async () => {
+    const lab = fakeLab();
+    const killed: string[] = [];
+    const ops: LabOps = { ...lab.ops, kill: (s) => (killed.push(s), lab.ops.kill(s)) };
+    const inj = new FaultInjector(stateFile(), ops);
+    await inj.inject("S-7", { kind: "traffic", params: { users: 60, spawnRate: 10 } });
+    expect(killed).toEqual([]);
+    await inj.revertAll();
+    expect(killed).toEqual(["load-generator"]);
+    expect(lab.users()).toBe(5);
+  });
+
   it("traffic: a fresh load restarts the load generator before swarming", async () => {
     const lab = fakeLab();
     const killed: string[] = [];
