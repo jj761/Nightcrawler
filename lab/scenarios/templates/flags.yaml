@@ -162,8 +162,9 @@
     mechanism: email service leaks memory on each order confirmation until it is killed for exceeding its limit
     remediations: [{ action: restart_service, target: email }, { action: escalate_to_owner, target: email }]
   expect: { alerts: [ContainerRestarting, ContainerDown, ServiceErrorRateHigh, ServiceLatencyHigh], withinSec: 1500 }
-  # D-047: email is OOM-killed and restarts, so memory is low again when it is read; count the restart.
-  manifest: [{ signal: restarts, component: email, op: abs_gt, value: 0.5 }]
+  # D-049: the leak sometimes ends in an OOM restart and sometimes in a GC sawtooth just under the
+  # limit (peak 96%), so check the 5-minute peak memory instead of restarts (D-047).
+  manifest: [{ signal: memory_ratio, component: email, op: abs_gt, value: 0.85 }]
 
 - family: flag.kafkaQueueProblems
   idCode: FLAG-KAFKA

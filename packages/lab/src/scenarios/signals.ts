@@ -22,7 +22,8 @@ export function signalQuery(signal: ManifestCheck["signal"], component: string):
     case "cpu_ratio":
       return `max(ns_container_cpu_ratio{service="${component}"})`;
     case "memory_ratio":
-      return `max(ns_container_memory_bytes{service="${component}"} / ns_container_memory_limit_bytes{service="${component}"})`;
+      // Peak over 5 minutes (D-049): a leak is cut short by GC or an OOM kill, so an instant read can miss it.
+      return `max(max_over_time(ns_container_memory_bytes{service="${component}"}[5m]) / ns_container_memory_limit_bytes{service="${component}"})`;
     case "consumer_lag":
       return `max(kafka_consumer_group_lag_ratio{group="${component}", topic="orders"})`;
   }

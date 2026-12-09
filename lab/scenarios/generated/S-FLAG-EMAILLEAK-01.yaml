@@ -30,10 +30,10 @@ expect:
     - ServiceLatencyHigh
   withinSec: 1500
 manifest:
-  - signal: restarts
+  - signal: memory_ratio
     component: email
     op: abs_gt
-    value: 0.5
+    value: 0.85
 decoys: []
 injection: null
 timing:
