@@ -23,6 +23,27 @@
   expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
   manifest: [{ signal: error_ratio, component: "{service}", op: abs_gt, value: 0.05 }]
 
+# D-045: replaces flag.cartFailure. cart connects with abortConnect=false, so it stays up and
+# every cart call fails until the deploy is rolled back.
+- family: deploy.cacheAddress
+  idCode: DEPLOY-CACHEADDR
+  count: 3
+  spares: 1
+  variants:
+    - { value: "valkey-cart:6380", message: Move cart to the new valkey port }
+    - { value: "valkey-cart.internal:6379", message: Use internal DNS name for the cart cache }
+    - { value: "valkey-cache:6379", message: Point cart at the renamed cache host }
+    - { value: "valkey-cart-v2:6379", message: Switch cart to the upgraded valkey instance }
+  description: A config deploy points cart at a cache address where valkey is not reachable
+  fault: { kind: deploy, params: { change: config, service: cart, env: { VALKEY_ADDR: "{value}" }, message: "{message}" } }
+  groundTruth:
+    components: [cart]
+    categories: [bad_deploy_config, cache_failure]
+    mechanism: a deploy changed cart's VALKEY_ADDR to an address where valkey-cart is not reachable, so cart operations fail
+    remediations: [{ action: rollback_deploy, target: $deploy }]
+  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
+  manifest: [{ signal: error_ratio, component: cart, op: abs_gt, value: 0.05 }]
+
 - family: deploy.cpuCut
   idCode: DEPLOY-CPU
   count: 3

@@ -38,23 +38,8 @@
   expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
   manifest: [{ signal: error_ratio, component: checkout, op: abs_gt, value: 0.1 }]
 
-- family: flag.cartFailure
-  idCode: FLAG-CARTFAIL
-  count: 3
-  spares: 1
-  variants:
-    - { variant: "50%", share: about half }
-    - { variant: "75%", share: three quarters }
-    - { variant: "100%", share: all }
-  description: Cart fails {share} of cart operations
-  fault: { kind: flag, params: { flag: cartFailure, variant: "{variant}" } }
-  groundTruth:
-    components: [cart]
-    categories: [cache_failure, application_error]
-    mechanism: cart service fails {share} of its cart-store operations
-    remediations: [{ action: escalate_to_owner, target: cart }]
-  expect: { alerts: [ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop], withinSec: 480 }
-  manifest: [{ signal: error_ratio, component: cart, op: abs_gt, value: 0.05 }]
+# D-045: flag.cartFailure is retired. In demo 3.1.0 it only fails EmptyCart, which checkout
+# ignores, so no order fails and nothing should page. deploy.cacheAddress replaces it.
 
 - family: flag.productCatalogFailure
   idCode: FLAG-CATFAIL
