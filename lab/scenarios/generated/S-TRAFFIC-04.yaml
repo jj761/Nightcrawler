@@ -28,7 +28,7 @@ expect:
     - ServiceLatencyHigh
     - FrontendErrorRateHigh
     - ServiceErrorRateHigh
-  withinSec: 480
+  withinSec: 900
 manifest:
   - signal: request_rate
     component: frontend

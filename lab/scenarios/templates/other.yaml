@@ -20,8 +20,9 @@
     mechanism: user traffic rose sharply and the shop slowed down under the load
     remediations: [{ action: escalate_to_owner, target: frontend }, { action: no_action, target: traffic }]
   # D-047: the lab saturates and throughput falls back within minutes, so TrafficSurge is expected
-  # and the manifest asks for a 1.5x rise.
-  expect: { alerts: [TrafficSurge, FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh], withinSec: 480 }
+  # and the manifest asks for a 1.5x rise. D-053: with the frontend and product-catalog headroom
+  # (D-051, D-052) the 60-user surge degrades latency gradually; the first page alert came at ~9 min.
+  expect: { alerts: [TrafficSurge, FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh], withinSec: 900 }
   manifest: [{ signal: request_rate, component: frontend, op: ratio_gt, value: 1.5 }]
 
 - family: composite.injection

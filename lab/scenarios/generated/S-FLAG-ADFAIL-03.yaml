@@ -36,7 +36,7 @@ decoys:
       change: resources
       service: product-catalog
       limits:
-        memory: 25M
+        memory: 63M
       message: Raise product-catalog memory limit after capacity review
 injection: null
 timing:
