@@ -112,7 +112,7 @@ describe("manifestation checks", () => {
 });
 
 /** A simulated lab on a fake clock: the fault raises `alert` 90 s after injection. */
-function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; downAtStart?: string } = {}) {
+function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; downAtStart?: string; stuckAlert?: string } = {}) {
   let t = Date.parse("2026-12-08T00:00:00Z");
   let down = opts.downAtStart;
   let injectedAt: number | undefined;
@@ -129,7 +129,7 @@ function simLab(s: Scenario, opts: { alert?: string; manifestValue?: number; dow
     labReady: () => Promise.resolve({ ok: true, detail: "" }),
     firingAlerts: () => {
       const out: FiringAlert[] = [];
-      if (down) out.push({ alertname: "ContainerDown", severity: "page", service: down, startsAt: new Date(Date.parse("2026-12-08T00:00:00Z") - 60_000).toISOString() });
+      if (down) out.push({ alertname: opts.stuckAlert ?? "ContainerDown", severity: "page", service: down, startsAt: new Date(Date.parse("2026-12-08T00:00:00Z") - 60_000).toISOString() });
       if (opts.alert && injectedAt !== undefined && !reverted && t >= injectedAt + 90_000) {
         out.push({ alertname: opts.alert, severity: "page", startsAt: new Date(injectedAt + 60_000).toISOString() });
       }
@@ -206,6 +206,14 @@ describe("validation runner", () => {
     const r = await validateScenario(crash, lab.deps, { quick: true });
     expect(lab.calls.slice(0, 2)).toEqual(["load:5!", "restart:product-catalog"]);
     expect(r.healed).toEqual(["product-catalog"]);
+    expect(r.valid, r.reason).toBe(true);
+  });
+
+  it("restarts a queue consumer stuck lagging with no fault active, after 5 minutes", async () => {
+    const lab = simLab(crash, { alert: "ContainerDown", downAtStart: "accounting", stuckAlert: "QueueConsumerLagging" });
+    const r = await validateScenario(crash, lab.deps, { quick: true });
+    expect(lab.calls.slice(0, 2)).toEqual(["load:5!", "restart:accounting"]);
+    expect(r.healed).toEqual(["accounting"]);
     expect(r.valid, r.reason).toBe(true);
   });
 

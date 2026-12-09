@@ -96,7 +96,10 @@ export async function firingAlerts(f: typeof fetch, alertmanagerUrl: string): Pr
     .map((a) => ({
       alertname: a.labels.alertname ?? "?",
       severity: a.labels.severity ?? "?",
-      ...(a.labels.service_name || a.labels.service ? { service: a.labels.service_name ?? a.labels.service } : {}),
+      // Consumer-lag alerts carry the consumer group, which is named after its service.
+      ...(a.labels.service_name || a.labels.service || a.labels.group
+        ? { service: a.labels.service_name ?? a.labels.service ?? a.labels.group }
+        : {}),
       startsAt: a.startsAt,
     }));
 }

@@ -114,13 +114,18 @@ async function waitQuiet(deps: ValidateDeps, timeoutMin: number, healed: string[
     }
     const alerts = all.filter((a) => a.severity === "page");
     if (active.length === 0) {
-      const stale = alerts.filter(
-        (a) => a.alertname === "ContainerDown" && a.service && !healed.includes(a.service) && deps.now().getTime() - Date.parse(a.startsAt) >= 3 * MIN,
-      );
+      // Down targets (D-043) and stuck queue consumers (D-048: a consumer that lost the broker
+      // can sit in a rejoin loop forever) are restarted once.
+      const healAfter: Record<string, number> = { ContainerDown: 3 * MIN, QueueConsumerLagging: 5 * MIN };
+      const stale = alerts.filter((a) => {
+        const after = healAfter[a.alertname];
+        return after !== undefined && a.service && !healed.includes(a.service) && deps.now().getTime() - Date.parse(a.startsAt) >= after;
+      });
       for (const a of stale) {
         const svc = a.service as string;
         healed.push(svc);
-        deps.log(`  ${svc} has been down for ${Math.round((deps.now().getTime() - Date.parse(a.startsAt)) / MIN)} min with no fault active; restarting it`);
+        const what = a.alertname === "ContainerDown" ? "been down" : "lagged on its queue";
+        deps.log(`  ${svc} has ${what} for ${Math.round((deps.now().getTime() - Date.parse(a.startsAt)) / MIN)} min with no fault active; restarting it`);
         await deps.controller.restart(svc).catch((e: unknown) => deps.log(`  restart of ${svc} failed: ${(e as Error).message}`));
       }
     }
