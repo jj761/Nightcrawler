@@ -39,7 +39,7 @@ Roles (D-028): **target** = fault targets and valid answers; **platform** = obse
 | opensearch | platform | `ghcr.io/open-telemetry/demo:3.1.0-opensearch` | 1024Mi | 127.0.0.1:9200→9200 |
 | otel-collector | platform | `ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.159.0` | 400Mi | 4317, 4318 |
 | payment | target | `ghcr.io/open-telemetry/demo:3.1.0-payment` | 140Mi | 50051 |
-| product-catalog | target | `ghcr.io/open-telemetry/demo:3.1.0-product-catalog` | 20Mi | 3550 |
+| product-catalog | target | `ghcr.io/open-telemetry/demo:3.1.0-product-catalog` | 50Mi | 3550 |
 | prometheus | platform | `quay.io/prometheus/prometheus:v3.13.1` | 1024Mi | 127.0.0.1:9090→9090 |
 | quote | target | `astronomy-shop/quote:64d4ae1ba7` | 40Mi | 8090 |
 | recommendation | target | `ghcr.io/open-telemetry/demo:3.1.0-recommendation` | 750Mi | 9001 |

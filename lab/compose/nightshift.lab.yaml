@@ -18,6 +18,17 @@ services:
         limits:
           memory: 400M
 
+  # Upstream runs product-catalog with GOMEMLIMIT=16MiB in a 20M container, and it idles at
+  # 14-15 MiB. Under a burst of slow requests it fell into a GC spiral twice (p95 4-15 s, CPU 7x)
+  # that lasted until it was restarted. 40MiB in a 50M container gives it headroom (D-052).
+  product-catalog:
+    environment:
+      - GOMEMLIMIT=40MiB
+    deploy:
+      resources:
+        limits:
+          memory: 50M
+
   frontend-proxy:
     ports: !override
       - "127.0.0.1:8080:8080"

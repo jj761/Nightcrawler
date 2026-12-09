@@ -83,7 +83,7 @@ export const TARGET_LIMITS: Readonly<Record<string, { memoryBytes?: number; cpus
     "memoryBytes": 146800640
   },
   "product-catalog": {
-    "memoryBytes": 20971520
+    "memoryBytes": 52428800
   },
   "quote": {
     "memoryBytes": 41943040
