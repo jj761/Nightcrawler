@@ -1,5 +1,10 @@
 /**
- * @ns/prepass: Deterministic pre-pass: topology, golden signals, anomaly ranking, Drain log templates.
- * Implemented from M3 (see the roadmap in README.md).
+ * @ns/prepass: deterministic pre-pass (PLAN §8.2): topology, golden signals,
+ * robust anomaly ranking with onset, Drain log templates, recent deploys.
  */
-export const PACKAGE_NAME = "@ns/prepass";
+export * from "./stats.ts";
+export * from "./drain.ts";
+export * from "./golden.ts";
+export * from "./topology.ts";
+export * from "./prepass.ts";
+export * from "./render.ts";
