@@ -69,6 +69,9 @@ describe("deploy text", () => {
     expect(isHiddenEnvKey("STRIPE_API_KEY")).toBe(true);
     expect(isHiddenEnvKey("DB_PASSWORD")).toBe(true);
     expect(isHiddenEnvKey("CURRENCY_ADDR")).toBe(false);
+    expect(isHiddenEnvKey("VALKEY_ADDR")).toBe(false);
+    expect(isHiddenEnvKey("API_TOKEN")).toBe(true);
+    expect(isHiddenEnvKey("AWS_SECRET_ACCESS_KEY")).toBe(true);
     const text = renderConfig("currency", "1.2.3", { ...BASE.currency!, environment: BASE.currency!.environment });
     expect(text).not.toMatch(/OTEL_|FLAGD_/);
     expect(text).toContain("limits.memory: 20Mi");

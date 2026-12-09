@@ -147,9 +147,9 @@ export function effectiveConfig(base: BaseServiceConfig, block: ServiceOverride 
   };
 }
 
-/** Env vars never shown to the agent. */
+/** Env vars never shown to the agent. Secrets match whole name segments, so VALKEY_ADDR stays visible. */
 export function isHiddenEnvKey(key: string): boolean {
-  return /^(FLAGD_|OTEL_)/.test(key) || /(key|secret|token|password)/i.test(key);
+  return /^(FLAGD_|OTEL_)/.test(key) || /(^|_)(KEY|SECRET|TOKEN|PASSWORD|PASSWD)S?(_|$)/i.test(key);
 }
 
 export function formatMemory(v: string | undefined): string | undefined {
