@@ -17,9 +17,15 @@ importers:
       '@ns/lab':
         specifier: workspace:*
         version: link:packages/lab
+      '@ns/prepass':
+        specifier: workspace:*
+        version: link:packages/prepass
       '@ns/shared':
         specifier: workspace:*
         version: link:packages/shared
+      '@ns/tools':
+        specifier: workspace:*
+        version: link:packages/tools
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
