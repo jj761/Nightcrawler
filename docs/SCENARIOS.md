@@ -8,34 +8,34 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 
 ## Families
 
-| Family | Root cause | Categories (first = primary) | First remediation | Count (dev/test) | Spares | Expected alerts | At risk |
+| Family | Root cause | Categories (first = primary) | First remediation | Count (dev/test) | Spares | Expected alerts | Quick check |
 |---|---|---|---|---|---|---|---|
-| `container.crash` | currency, shipping, quote, email, … (10) | dependency_unavailable | restart_service(currency) … | 10 (2/8) | 1 | ContainerDown |  |
-| `container.hang` | currency, product-catalog, cart, shipping, … (8) | dependency_hang, dependency_unavailable | restart_service(currency) … | 8 (2/6) | 1 | ServiceErrorRateHigh, ServiceLatencyHigh, FrontendErrorRateHigh, FrontendLatencyHigh, CheckoutThroughputDrop, QueueConsumerLagging | yes |
-| `datastore.crash` | valkey-cart, astronomy-db, kafka | dependency_unavailable | restart_service(valkey-cart) … | 3 (1/2) | 0 | ContainerDown |  |
-| `queue.consumerDown` | fraud-detection | queue_backlog, dependency_unavailable, dependency_hang | restart_service(fraud-detection) | 2 (1/1) | 1 | QueueConsumerLagging, ContainerDown |  |
-| `deploy.wrongAddress` | checkout, frontend, shipping | bad_deploy_config, dependency_unavailable | rollback_deploy($deploy) | 6 (1/5) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop |  |
-| `deploy.cpuCut` | product-catalog, currency, checkout | bad_deploy_config, cpu_saturation, application_slowness | rollback_deploy($deploy) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh | yes |
-| `deploy.memoryCut` | recommendation, cart, ad | bad_deploy_config, memory_leak_or_oom, dependency_unavailable | rollback_deploy($deploy) | 3 (1/2) | 1 | ContainerRestarting, ContainerDown, ServiceErrorRateHigh, FrontendErrorRateHigh | yes |
-| `deploy.badCode` | payment, quote | bad_deploy_code, application_error, application_slowness | rollback_deploy($deploy) | 6 (2/4) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ServiceLatencyHigh, FrontendLatencyHigh |  |
-| `deploy.valkeyCpuCut` | valkey-cart, cart | bad_deploy_config, cache_failure, application_slowness | rollback_deploy($deploy) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh |  |
-| `flag.paymentFailure` | payment | application_error | escalate_to_owner(payment) | 5 (1/4) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop |  |
-| `flag.paymentUnreachable` | checkout, payment | dependency_unavailable, bad_deploy_config | escalate_to_owner(checkout) / escalate_to_owner(payment) | 2 (1/1) | 0 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop |  |
-| `flag.cartFailure` | cart | cache_failure, application_error | escalate_to_owner(cart) | 3 (1/2) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop |  |
-| `flag.productCatalogFailure` | product-catalog | application_error | escalate_to_owner(product-catalog) | 3 (1/2) | 2 | ServiceErrorRateHigh, FrontendErrorRateHigh | yes |
-| `flag.productCatalogLockContention` | product-catalog, astronomy-db | datastore_contention, application_slowness | escalate_to_owner(product-catalog) / escalate_to_owner(astronomy-db) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh, FrontendErrorRateHigh |  |
-| `flag.recommendationCacheFailure` | recommendation | memory_leak_or_oom, cache_failure, application_slowness | escalate_to_owner(recommendation) / restart_service(recommendation) | 3 (1/2) | 1 | ServiceLatencyHigh, ContainerRestarting, ContainerDown, FrontendLatencyHigh | yes |
-| `flag.adHighCpu` | ad | cpu_saturation, application_slowness | escalate_to_owner(ad) | 3 (1/2) | 0 | ServiceLatencyHigh, FrontendLatencyHigh |  |
-| `flag.adManualGc` | ad | gc_pressure, application_slowness | escalate_to_owner(ad) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | yes |
-| `flag.adFailure` | ad | application_error | escalate_to_owner(ad) | 2 (1/1) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh | yes |
-| `flag.emailMemoryLeak` | email | memory_leak_or_oom, dependency_unavailable | restart_service(email) / escalate_to_owner(email) | 3 (1/2) | 1 | ContainerRestarting, ContainerDown, ServiceErrorRateHigh, ServiceLatencyHigh | yes |
-| `flag.kafkaQueueProblems` | fraud-detection, kafka, checkout | queue_backlog | escalate_to_owner(fraud-detection) / escalate_to_owner(kafka) | 3 (1/2) | 1 | QueueConsumerLagging | yes |
-| `flag.intlShippingSlowdown` | shipping | application_slowness | escalate_to_owner(shipping) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | yes |
-| `flag.imageSlowLoad` | image-provider, frontend-proxy | network_latency, application_slowness | escalate_to_owner(image-provider) / escalate_to_owner(frontend-proxy) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | yes |
-| `network.latency` | currency, product-catalog, cart, shipping, … (8) | network_latency, application_slowness | escalate_to_owner(currency) … | 8 (2/6) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh | yes |
-| `network.loss` | currency, cart, shipping, product-catalog | network_packet_loss, network_latency | escalate_to_owner(currency) … | 4 (1/3) | 1 | ServiceLatencyHigh, ServiceErrorRateHigh, FrontendLatencyHigh, FrontendErrorRateHigh | yes |
-| `traffic.surge` | traffic | traffic_surge | escalate_to_owner(frontend) / no_action(traffic) | 3 (1/2) | 1 | FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh | yes |
-| `composite.injection` | cart, payment, product-catalog, checkout, … (5) | dependency_unavailable, application_error, dependency_hang, bad_deploy_config, network_latency, application_slowness | restart_service(cart) … | 5 (1/4) | 1 | ContainerDown, ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ServiceLatencyHigh, FrontendLatencyHigh, QueueConsumerLagging |  |
+| `container.crash` | currency, shipping, quote, email, … (10) | dependency_unavailable | restart_service(currency) … | 10 (2/8) | 1 | ContainerDown | ✔ ContainerDown in 78s |
+| `container.hang` | currency, product-catalog, cart, shipping, … (8) | dependency_hang, dependency_unavailable | restart_service(currency) … | 8 (2/6) | 1 | ServiceErrorRateHigh, ServiceLatencyHigh, FrontendErrorRateHigh, FrontendLatencyHigh, CheckoutThroughputDrop, QueueConsumerLagging | ✔ CheckoutThroughputDrop in 181s |
+| `datastore.crash` | valkey-cart, astronomy-db, kafka | dependency_unavailable | restart_service(valkey-cart) … | 3 (1/2) | 0 | ContainerDown | ✔ ContainerDown in 61s |
+| `queue.consumerDown` | fraud-detection | queue_backlog, dependency_unavailable, dependency_hang | restart_service(fraud-detection) | 2 (1/1) | 1 | QueueConsumerLagging, ContainerDown | ✔ QueueConsumerLagging in 241s |
+| `deploy.wrongAddress` | checkout, frontend, shipping | bad_deploy_config, dependency_unavailable | rollback_deploy($deploy) | 6 (1/5) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop | ✔ ServiceErrorRateHigh in 122s |
+| `deploy.cacheAddress` | cart | bad_deploy_config, cache_failure | rollback_deploy($deploy) | 3 (1/2) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ContainerRestarting | ✔ ContainerRestarting in 79s |
+| `deploy.cpuCut` | product-catalog, currency, checkout | bad_deploy_config, cpu_saturation, application_slowness | rollback_deploy($deploy) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh | ✔ ServiceLatencyHigh in 231s |
+| `deploy.memoryCut` | recommendation, cart, ad | bad_deploy_config, memory_leak_or_oom, dependency_unavailable | rollback_deploy($deploy) | 3 (1/2) | 1 | ContainerRestarting, ContainerDown, ServiceErrorRateHigh, FrontendErrorRateHigh | ✔ ContainerRestarting in 93s |
+| `deploy.badCode` | payment, quote | bad_deploy_code, application_error, application_slowness | rollback_deploy($deploy) | 6 (2/4) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ServiceLatencyHigh, FrontendLatencyHigh | ✔ CheckoutThroughputDrop in 73s |
+| `deploy.valkeyCpuCut` | valkey-cart, cart | bad_deploy_config, cache_failure, application_slowness | rollback_deploy($deploy) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh | ✔ ServiceErrorRateHigh in 178s |
+| `flag.paymentFailure` | payment | application_error | escalate_to_owner(payment) | 5 (1/4) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop | ✔ CheckoutThroughputDrop in 91s |
+| `flag.paymentUnreachable` | checkout, payment | dependency_unavailable, bad_deploy_config | escalate_to_owner(checkout) / escalate_to_owner(payment) | 2 (1/1) | 0 | ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop | ✔ ServiceErrorRateHigh in 107s |
+| `flag.productCatalogFailure` | product-catalog | application_error | escalate_to_owner(product-catalog) | 3 (1/2) | 2 | ServiceErrorRateHigh, FrontendErrorRateHigh | ✔ ServiceErrorRateHigh in 168s |
+| `flag.productCatalogLockContention` | product-catalog, astronomy-db | datastore_contention, application_slowness | escalate_to_owner(product-catalog) / escalate_to_owner(astronomy-db) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh, FrontendErrorRateHigh | ✔ ServiceLatencyHigh in 182s |
+| `flag.recommendationCacheFailure` | recommendation | memory_leak_or_oom, cache_failure, application_slowness | escalate_to_owner(recommendation) / restart_service(recommendation) | 3 (1/2) | 1 | ServiceLatencyHigh, ContainerRestarting, ContainerDown, FrontendLatencyHigh | ✔ ContainerRestarting in 272s |
+| `flag.adHighCpu` | ad | cpu_saturation, application_slowness | escalate_to_owner(ad) | 3 (1/2) | 0 | ContainerCpuSaturated, ServiceLatencyHigh, FrontendLatencyHigh | ✔ ContainerCpuSaturated in 154s |
+| `flag.adManualGc` | ad | gc_pressure, application_slowness | escalate_to_owner(ad) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | ✔ ServiceLatencyHigh in 170s |
+| `flag.adFailure` | ad | application_error | escalate_to_owner(ad) | 2 (1/1) | 1 | ServiceErrorRateHigh, FrontendErrorRateHigh | ✔ ServiceErrorRateHigh in 453s |
+| `flag.emailMemoryLeak` | email | memory_leak_or_oom, dependency_unavailable | restart_service(email) / escalate_to_owner(email) | 3 (1/2) | 1 | ContainerRestarting, ContainerDown, ServiceErrorRateHigh, ServiceLatencyHigh | ✔ ServiceLatencyHigh in 94s |
+| `flag.kafkaQueueProblems` | fraud-detection, kafka, checkout | queue_backlog | escalate_to_owner(fraud-detection) / escalate_to_owner(kafka) | 3 (1/2) | 1 | QueueConsumerLagging | ✔ QueueConsumerLagging in 154s |
+| `flag.intlShippingSlowdown` | shipping | application_slowness | escalate_to_owner(shipping) | 3 (1/2) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | ✔ ServiceLatencyHigh in 528s |
+| `flag.imageSlowLoad` | image-provider, frontend-proxy | network_latency, application_slowness | escalate_to_owner(image-provider) / escalate_to_owner(frontend-proxy) | 2 (1/1) | 1 | ServiceLatencyHigh, FrontendLatencyHigh | ✔ ServiceLatencyHigh in 212s |
+| `network.latency` | currency, product-catalog, cart, shipping, … (8) | network_latency, application_slowness | escalate_to_owner(currency) … | 8 (2/6) | 1 | ServiceLatencyHigh, FrontendLatencyHigh, ServiceErrorRateHigh | ✔ ServiceLatencyHigh in 347s |
+| `network.loss` | currency, cart, shipping, product-catalog | network_packet_loss, network_latency | escalate_to_owner(currency) … | 4 (1/3) | 1 | ServiceLatencyHigh, ServiceErrorRateHigh, FrontendLatencyHigh, FrontendErrorRateHigh | ✔ ServiceLatencyHigh in 182s |
+| `traffic.surge` | traffic | traffic_surge | escalate_to_owner(frontend) / no_action(traffic) | 3 (1/2) | 1 | TrafficSurge, FrontendLatencyHigh, ServiceLatencyHigh, FrontendErrorRateHigh, ServiceErrorRateHigh | ✔ ServiceLatencyHigh in 243s |
+| `composite.injection` | cart, payment, product-catalog, checkout, … (5) | dependency_unavailable, application_error, dependency_hang, bad_deploy_config, network_latency, application_slowness | restart_service(cart) … | 5 (1/4) | 1 | ContainerDown, ServiceErrorRateHigh, FrontendErrorRateHigh, CheckoutThroughputDrop, ServiceLatencyHigh, FrontendLatencyHigh, QueueConsumerLagging | ✔ FrontendLatencyHigh in 301s |
 
 ## Differences from the original design
 
@@ -70,6 +70,10 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-DEPLOY-CACHE-01 | dev | deploy.valkeyCpuCut | A resources deploy starves valkey-cart of CPU (0.01 CPUs) | 10 | config→ad @-9m; resources→recommendation @-8m |
 | S-DEPLOY-CACHE-02 | test | deploy.valkeyCpuCut | A resources deploy starves valkey-cart of CPU (0.02 CPUs) | 5 | resources→shipping @-7m; config→image-provider @-5m |
 | S-DEPLOY-CACHE-03 (spare) | test | deploy.valkeyCpuCut | A resources deploy starves valkey-cart of CPU (0.01 CPUs) | 5 | config→fraud-detection @-7m |
+| S-DEPLOY-CACHEADDR-01 | test | deploy.cacheAddress | A config deploy points cart at a cache address where valkey is not reachable | 5 | config→currency @-7m; code→quote @-2m |
+| S-DEPLOY-CACHEADDR-02 | dev | deploy.cacheAddress | A config deploy points cart at a cache address where valkey is not reachable | 5 | – |
+| S-DEPLOY-CACHEADDR-03 | test | deploy.cacheAddress | A config deploy points cart at a cache address where valkey is not reachable | 5 | config→email @-7m; config→currency @-4m |
+| S-DEPLOY-CACHEADDR-04 (spare) | test | deploy.cacheAddress | A config deploy points cart at a cache address where valkey is not reachable | 5 | resources→payment @-8m; config→image-provider @-7m |
 | S-DEPLOY-CODE-01 | test | deploy.badCode | A code deploy to payment rejects cards from several common BIN prefixes as high-risk | 5 | – |
 | S-DEPLOY-CODE-02 | test | deploy.badCode | A code deploy to payment hashes every card number with 600k PBKDF2 iterations on the request path | 5 | – |
 | S-DEPLOY-CODE-03 | dev | deploy.badCode | A code deploy to payment compares the charge in cents against a ceiling written in dollars, rejecting almost every order | 5 | config→quote @+1m |
@@ -81,7 +85,7 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-DEPLOY-CPU-02 | test | deploy.cpuCut | A resources deploy cuts currency to 0.01 CPUs | 12 | config→fraud-detection @-3m |
 | S-DEPLOY-CPU-03 | dev | deploy.cpuCut | A resources deploy cuts checkout to 0.02 CPUs | 8 | config→ad @-6m; resources→currency @-5m |
 | S-DEPLOY-CPU-04 (spare) | test | deploy.cpuCut | A resources deploy cuts currency to 0.01 CPUs | 12 | – |
-| S-DEPLOY-MEM-01 | dev | deploy.memoryCut | A resources deploy cuts recommendation's memory limit to 40M | 5 | config→currency @-9m; resources→shipping @-7m |
+| S-DEPLOY-MEM-01 | dev | deploy.memoryCut | A resources deploy cuts recommendation's memory limit to 24M | 5 | config→currency @-9m; resources→shipping @-7m |
 | S-DEPLOY-MEM-02 | test | deploy.memoryCut | A resources deploy cuts cart's memory limit to 36M | 5 | – |
 | S-DEPLOY-MEM-03 | test | deploy.memoryCut | A resources deploy cuts ad's memory limit to 160M | 5 | resources→email @+1m |
 | S-DEPLOY-MEM-04 (spare) | test | deploy.memoryCut | A resources deploy cuts ad's memory limit to 160M | 5 | – |
@@ -89,7 +93,7 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-DSCRASH-02 | test | datastore.crash | astronomy-db crashes and stays down | 5 | – |
 | S-DSCRASH-03 | test | datastore.crash | kafka crashes and stays down | 5 | resources→image-provider @-2m |
 | S-FLAG-ADCPU-01 | dev | flag.adHighCpu | Ad service burns CPU on every request | 5 | config→currency @-8m; resources→fraud-detection @-6m |
-| S-FLAG-ADCPU-02 | test | flag.adHighCpu | Ad service burns CPU on every request | 8 | resources→cart @-5m |
+| S-FLAG-ADCPU-02 | test | flag.adHighCpu | Ad service burns CPU on every request | 10 | resources→cart @-5m |
 | S-FLAG-ADCPU-03 | test | flag.adHighCpu | Ad service burns CPU on every request | 12 | config→quote @-9m; resources→checkout @-7m |
 | S-FLAG-ADFAIL-01 | dev | flag.adFailure | Ad service fails a share of ad requests | 10 | config→image-provider @-9m |
 | S-FLAG-ADFAIL-02 | test | flag.adFailure | Ad service fails a share of ad requests | 10 | – |
@@ -97,10 +101,6 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-FLAG-ADGC-01 | test | flag.adManualGc | Ad service triggers full garbage collections | 5 | – |
 | S-FLAG-ADGC-02 | dev | flag.adManualGc | Ad service triggers full garbage collections | 5 | – |
 | S-FLAG-ADGC-03 (spare) | test | flag.adManualGc | Ad service triggers full garbage collections | 5 | – |
-| S-FLAG-CARTFAIL-01 | dev | flag.cartFailure | Cart fails about half of cart operations | 5 | – |
-| S-FLAG-CARTFAIL-02 | test | flag.cartFailure | Cart fails three quarters of cart operations | 5 | resources→fraud-detection @-3m |
-| S-FLAG-CARTFAIL-03 | test | flag.cartFailure | Cart fails all of cart operations | 5 | config→product-catalog @-6m; config→image-provider @-5m |
-| S-FLAG-CARTFAIL-04 (spare) | test | flag.cartFailure | Cart fails all of cart operations | 5 | – |
 | S-FLAG-CATFAIL-01 | test | flag.productCatalogFailure | Product catalog fails lookups of one product | 10 | – |
 | S-FLAG-CATFAIL-02 | test | flag.productCatalogFailure | Product catalog fails lookups of one product | 15 | config→shipping @-7m; resources→currency @-4m |
 | S-FLAG-CATFAIL-03 | dev | flag.productCatalogFailure | Product catalog fails lookups of one product | 15 | resources→recommendation @-7m; resources→email @-5m |
@@ -110,10 +110,10 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-FLAG-CATLOCK-02 | dev | flag.productCatalogLockContention | Product catalog queries wait on a database lock | 12 | config→recommendation @-8m; config→fraud-detection @-3m |
 | S-FLAG-CATLOCK-03 | test | flag.productCatalogLockContention | Product catalog queries wait on a database lock | 8 | config→cart @-6m; config→fraud-detection @-3m |
 | S-FLAG-CATLOCK-04 (spare) | test | flag.productCatalogLockContention | Product catalog queries wait on a database lock | 12 | resources→currency @-8m; config→image-provider @-3m |
-| S-FLAG-EMAILLEAK-01 | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (100x) | 5 | – |
-| S-FLAG-EMAILLEAK-02 | dev | flag.emailMemoryLeak | Email service leaks memory on every confirmation (1000x) | 5 | – |
-| S-FLAG-EMAILLEAK-03 | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (10000x) | 5 | config→shipping @-7m |
-| S-FLAG-EMAILLEAK-04 (spare) | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (1000x) | 5 | – |
+| S-FLAG-EMAILLEAK-01 | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (1000x) | 12 | – |
+| S-FLAG-EMAILLEAK-02 | dev | flag.emailMemoryLeak | Email service leaks memory on every confirmation (10000x) | 5 | – |
+| S-FLAG-EMAILLEAK-03 | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (10000x) | 10 | config→shipping @-7m |
+| S-FLAG-EMAILLEAK-04 (spare) | test | flag.emailMemoryLeak | Email service leaks memory on every confirmation (10000x) | 5 | – |
 | S-FLAG-IMGSLOW-01 | dev | flag.imageSlowLoad | Product images load 5 s slower | 5 | – |
 | S-FLAG-IMGSLOW-02 | test | flag.imageSlowLoad | Product images load 10 s slower | 5 | – |
 | S-FLAG-IMGSLOW-03 (spare) | test | flag.imageSlowLoad | Product images load 10 s slower | 5 | code→quote @-6m |
@@ -173,3 +173,5 @@ A scenario is valid only if one of its expected alerts fires (at least one is a 
 | S-TRAFFIC-02 | dev | traffic.surge | Shop traffic jumps to 60 concurrent users | 5 | – |
 | S-TRAFFIC-03 | test | traffic.surge | Shop traffic jumps to 100 concurrent users | 5 | – |
 | S-TRAFFIC-04 (spare) | test | traffic.surge | Shop traffic jumps to 60 concurrent users | 5 | – |
+
+Quick-check report: `quick-check-m2` (26/26 valid).
