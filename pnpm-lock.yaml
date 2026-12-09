@@ -96,9 +96,15 @@ importers:
       '@ns/lab':
         specifier: workspace:*
         version: link:../../packages/lab
+      '@ns/prepass':
+        specifier: workspace:*
+        version: link:../../packages/prepass
       '@ns/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@ns/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
       commander:
         specifier: 15.1.0
         version: 15.1.0
@@ -276,9 +282,18 @@ importers:
       '@ns/llm':
         specifier: workspace:*
         version: link:../llm
+      '@ns/prepass':
+        specifier: workspace:*
+        version: link:../prepass
       '@ns/shared':
         specifier: workspace:*
         version: link:../shared
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   services/docker-exporter: {}
 

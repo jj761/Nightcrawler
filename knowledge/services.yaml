@@ -1,0 +1,14 @@
+# Service knowledge (stub; filled in at M7 with languages, owners, SLOs and
+# generic failure modes). For now only the datastore and queue dependencies,
+# which spans don't always show, taken from the demo's compose wiring.
+services:
+  cart:
+    datastores: [valkey-cart]
+  product-catalog:
+    datastores: [astronomy-db]
+  accounting:
+    datastores: [astronomy-db, kafka]
+  checkout:
+    datastores: [kafka]
+  fraud-detection:
+    datastores: [kafka]

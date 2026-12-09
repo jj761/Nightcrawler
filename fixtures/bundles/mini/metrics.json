@@ -1,0 +1,177 @@
+{
+  "metricNames": [
+    "app_ads_ad_requests_total",
+    "feature_flag_flagd_evaluations_total",
+    "kafka_consumer_lag",
+    "ns_container_cpu_ratio",
+    "ns_container_memory_bytes",
+    "ns_container_memory_limit_bytes",
+    "ns_container_oom_killed_total",
+    "ns_container_restarts_total",
+    "ns_container_up",
+    "ns_exporter_scrape_duration_seconds",
+    "traces_service_graph_request_client_seconds_bucket",
+    "traces_service_graph_request_failed_total",
+    "traces_service_graph_request_server_seconds_bucket",
+    "traces_service_graph_request_total",
+    "traces_span_metrics_calls_total",
+    "traces_span_metrics_duration_milliseconds_bucket"
+  ],
+  "queries": [
+    {
+      "name": "errors",
+      "match": "STATUS_CODE_ERROR",
+      "series": [
+        { "labels": { "service_name": "frontend" }, "base": 0.002, "noise": 0.2, "shifts": [{ "atMin": -8, "value": 0.04 }] },
+        { "labels": { "service_name": "ad" }, "base": 0, "noise": 0 },
+        { "labels": { "service_name": "cart" }, "base": 0.001, "noise": 0.2 },
+        { "labels": { "service_name": "checkout" }, "base": 0.001, "noise": 0.2 },
+        { "labels": { "service_name": "currency" }, "base": 0, "noise": 0 },
+        { "labels": { "service_name": "product-catalog" }, "base": 0.001, "noise": 0.2 },
+        { "labels": { "service_name": "recommendation" }, "base": 0.001, "noise": 0.2 },
+        { "labels": { "service_name": "flagd" }, "base": 0, "noise": 0 }
+      ]
+    },
+    {
+      "name": "p95",
+      "match": "histogram_quantile\\(0\\.95, sum by \\(le, service_name\\)",
+      "series": [
+        { "labels": { "service_name": "frontend" }, "base": 150, "noise": 0.1, "shifts": [{ "atMin": -8, "value": 650 }] },
+        { "labels": { "service_name": "ad" }, "base": 15, "noise": 0.1, "shifts": [{ "atMin": -8, "value": 900 }] },
+        { "labels": { "service_name": "cart" }, "base": 8, "noise": 0.1 },
+        { "labels": { "service_name": "checkout" }, "base": 60, "noise": 0.1 },
+        { "labels": { "service_name": "currency" }, "base": 3, "noise": 0.1 },
+        { "labels": { "service_name": "product-catalog" }, "base": 6, "noise": 0.1 },
+        { "labels": { "service_name": "recommendation" }, "base": 25, "noise": 0.1 },
+        { "labels": { "service_name": "flagd" }, "base": 2, "noise": 0.1 }
+      ]
+    },
+    {
+      "name": "rate",
+      "match": "traces_span_metrics_calls_total",
+      "series": [
+        { "labels": { "service_name": "frontend" }, "base": 12, "noise": 0.05 },
+        { "labels": { "service_name": "ad" }, "base": 3, "noise": 0.05 },
+        { "labels": { "service_name": "cart" }, "base": 4, "noise": 0.05 },
+        { "labels": { "service_name": "checkout" }, "base": 0.5, "noise": 0.05 },
+        { "labels": { "service_name": "currency" }, "base": 9, "noise": 0.05 },
+        { "labels": { "service_name": "product-catalog" }, "base": 10, "noise": 0.05 },
+        { "labels": { "service_name": "recommendation" }, "base": 3, "noise": 0.05 },
+        { "labels": { "service_name": "flagd" }, "base": 20, "noise": 0.05 }
+      ]
+    },
+    {
+      "name": "memory",
+      "match": "ns_container_memory_bytes.*ns_container_memory_limit_bytes",
+      "series": [
+        { "labels": { "service": "frontend" }, "base": 0.6, "noise": 0.02 },
+        { "labels": { "service": "ad" }, "base": 0.55, "noise": 0.02 },
+        { "labels": { "service": "cart" }, "base": 0.4, "noise": 0.02 },
+        { "labels": { "service": "checkout" }, "base": 0.3, "noise": 0.02 },
+        { "labels": { "service": "currency" }, "base": 0.2, "noise": 0.02 },
+        { "labels": { "service": "product-catalog" }, "base": 0.5, "noise": 0.02 },
+        { "labels": { "service": "recommendation" }, "base": 0.45, "noise": 0.02 },
+        { "labels": { "service": "flagd" }, "base": 0.3, "noise": 0.02 }
+      ]
+    },
+    {
+      "name": "cpu",
+      "match": "ns_container_cpu_ratio",
+      "series": [
+        { "labels": { "service": "frontend" }, "base": 0.3, "noise": 0.1 },
+        { "labels": { "service": "ad" }, "base": 0.18, "noise": 0.1, "shifts": [{ "atMin": -8, "value": 0.99 }] },
+        { "labels": { "service": "cart" }, "base": 0.12, "noise": 0.1 },
+        { "labels": { "service": "checkout" }, "base": 0.05, "noise": 0.1 },
+        { "labels": { "service": "currency" }, "base": 0.08, "noise": 0.1 },
+        { "labels": { "service": "product-catalog" }, "base": 0.15, "noise": 0.1 },
+        { "labels": { "service": "recommendation" }, "base": 0.2, "noise": 0.1 },
+        { "labels": { "service": "flagd" }, "base": 0.05, "noise": 0.1 },
+        { "labels": { "service": "load-generator" }, "base": 0.6, "noise": 0.1 }
+      ]
+    },
+    {
+      "name": "restarts-increase",
+      "match": "increase\\(ns_container_restarts_total",
+      "series": [
+        { "labels": { "service": "frontend" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "ad" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "cart" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "checkout" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "currency" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "product-catalog" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "recommendation" }, "base": 0, "noise": 0 }
+      ]
+    },
+    {
+      "name": "restarts-total",
+      "match": "ns_container_restarts_total",
+      "series": [
+        { "labels": { "service": "frontend" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "ad" }, "base": 0, "noise": 0 },
+        { "labels": { "service": "cart" }, "base": 1, "noise": 0 },
+        { "labels": { "service": "currency" }, "base": 0, "noise": 0 }
+      ]
+    },
+    {
+      "name": "edges-failed",
+      "match": "traces_service_graph_request_failed_total",
+      "series": [
+        { "labels": { "client": "frontend", "server": "ad" }, "base": 0, "noise": 0, "shifts": [{ "atMin": -8, "value": 0.12 }] },
+        { "labels": { "client": "frontend", "server": "cart" }, "base": 0.004, "noise": 0 }
+      ]
+    },
+    {
+      "name": "edge-p50",
+      "match": "histogram_quantile\\(0\\.5, sum by \\(le, server\\) \\(rate\\(traces_service_graph_request_client_seconds_bucket",
+      "series": [
+        { "labels": { "server": "ad" }, "base": 0.008, "noise": 0.05, "shifts": [{ "atMin": -8, "value": 0.6 }] },
+        { "labels": { "server": "cart" }, "base": 0.004, "noise": 0.05 },
+        { "labels": { "server": "currency" }, "base": 0.002, "noise": 0.05 },
+        { "labels": { "server": "product-catalog" }, "base": 0.003, "noise": 0.05 },
+        { "labels": { "server": "flagd" }, "base": 0.001, "noise": 0.05 }
+      ]
+    },
+    {
+      "name": "edge-p95",
+      "match": "histogram_quantile\\(0\\.95, sum by \\(le, server\\) \\(rate\\(traces_service_graph_request_client_seconds_bucket",
+      "series": [
+        { "labels": { "server": "ad" }, "base": 0.016, "noise": 0.05, "shifts": [{ "atMin": -8, "value": 0.95 }] },
+        { "labels": { "server": "cart" }, "base": 0.009, "noise": 0.05 },
+        { "labels": { "server": "currency" }, "base": 0.004, "noise": 0.05 },
+        { "labels": { "server": "product-catalog" }, "base": 0.007, "noise": 0.05 },
+        { "labels": { "server": "flagd" }, "base": 0.002, "noise": 0.05 }
+      ]
+    },
+    {
+      "name": "edges",
+      "match": "traces_service_graph_request_total",
+      "series": [
+        { "labels": { "client": "frontend", "server": "ad" }, "base": 3, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "cart" }, "base": 4, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "checkout" }, "base": 0.5, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "currency" }, "base": 6, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "product-catalog" }, "base": 8, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "recommendation" }, "base": 3, "noise": 0.05 },
+        { "labels": { "client": "recommendation", "server": "product-catalog" }, "base": 3, "noise": 0.05 },
+        { "labels": { "client": "checkout", "server": "currency" }, "base": 1, "noise": 0.05 },
+        { "labels": { "client": "checkout", "server": "cart" }, "base": 0.5, "noise": 0.05 },
+        { "labels": { "client": "frontend", "server": "flagd" }, "base": 20, "noise": 0.05 },
+        { "labels": { "client": "load-generator", "server": "frontend-proxy" }, "base": 12, "noise": 0.05 }
+      ]
+    },
+    {
+      "name": "ad-requests",
+      "match": "app_ads_ad_requests_total",
+      "series": [
+        { "labels": { "service_name": "ad", "app_ads_ad_request_type": "TARGETED" }, "base": 2, "noise": 0.05 },
+        { "labels": { "service_name": "ad", "app_ads_ad_request_type": "NOT_TARGETED" }, "base": 1, "noise": 0.05 },
+        { "labels": { "service_name": "ad", "feature_flag_key": "adHighCpu" }, "base": 3, "noise": 0 }
+      ]
+    },
+    {
+      "name": "flag-evaluations",
+      "match": "feature_flag_flagd_evaluations_total",
+      "series": [{ "labels": { "service_name": "flagd", "feature_flag_key": "adHighCpu", "variant": "on" }, "base": 3, "noise": 0 }]
+    }
+  ]
+}

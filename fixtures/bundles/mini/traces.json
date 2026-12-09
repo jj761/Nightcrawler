@@ -1,0 +1,56 @@
+{
+  "note": "Span start times are seconds relative to now; durations in ms.",
+  "traces": [
+    {
+      "traceId": "a1f0c3d2e4b5a6978812345678901234",
+      "spans": [
+        { "spanId": "s1", "service": "frontend", "operation": "GET /api/data", "kind": "server", "startSec": -180, "durationMs": 1910, "error": false, "attributes": { "http.route": "/api/data", "http.response.status_code": 200 } },
+        { "spanId": "s2", "parent": "s1", "service": "frontend", "operation": "oteldemo.AdService/GetAds", "kind": "client", "startSec": -179.99, "durationMs": 1880, "error": false, "attributes": { "rpc.system": "grpc" } },
+        { "spanId": "s3", "parent": "s2", "service": "ad", "operation": "oteldemo.AdService/GetAds", "kind": "server", "startSec": -179.98, "durationMs": 1860, "error": false, "attributes": { "app.ads.contextKeys": "[travel]", "feature_flag.key": "adHighCpu", "feature_flag.variant": "on" } },
+        { "spanId": "s4", "parent": "s3", "service": "flagd", "operation": "flagd.evaluation.v1.Service/ResolveBoolean", "kind": "server", "startSec": -179.97, "durationMs": 2, "error": false, "attributes": { "feature_flag.key": "adHighCpu" } },
+        { "spanId": "s5", "parent": "s4", "service": "ad", "operation": "getRandomAds", "kind": "internal", "startSec": -179.96, "durationMs": 1840, "error": false, "attributes": { "app.ads.count": 2 } }
+      ]
+    },
+    {
+      "traceId": "b2e1d4c3f5a6b7089923456789012345",
+      "spans": [
+        { "spanId": "t1", "service": "frontend", "operation": "GET /api/data", "kind": "server", "startSec": -120, "durationMs": 2004, "error": true, "statusMessage": "failed to get ads: rpc error: code = DeadlineExceeded desc = context deadline exceeded", "attributes": { "http.route": "/api/data", "http.response.status_code": 500 } },
+        { "spanId": "t2", "parent": "t1", "service": "frontend", "operation": "oteldemo.AdService/GetAds", "kind": "client", "startSec": -119.99, "durationMs": 2000, "error": true, "statusMessage": "context deadline exceeded", "attributes": { "rpc.system": "grpc" } },
+        { "spanId": "t3", "parent": "t2", "service": "ad", "operation": "oteldemo.AdService/GetAds", "kind": "server", "startSec": -119.98, "durationMs": 2350, "error": false, "attributes": { "app.ads.contextKeys": "[books]" } }
+      ]
+    },
+    {
+      "traceId": "c3f2e5d4a6b7c8190034567890123456",
+      "spans": [
+        { "spanId": "u1", "service": "frontend", "operation": "GET /api/data", "kind": "server", "startSec": -2400, "durationMs": 41, "error": false, "attributes": { "http.route": "/api/data", "http.response.status_code": 200 } },
+        { "spanId": "u2", "parent": "u1", "service": "frontend", "operation": "oteldemo.AdService/GetAds", "kind": "client", "startSec": -2399.99, "durationMs": 14, "error": false, "attributes": {} },
+        { "spanId": "u3", "parent": "u2", "service": "ad", "operation": "oteldemo.AdService/GetAds", "kind": "server", "startSec": -2399.98, "durationMs": 12, "error": false, "attributes": {} }
+      ]
+    },
+    {
+      "traceId": "d4a3f6e5b7c8d9201145678901234567",
+      "spans": [
+        { "spanId": "v1", "service": "frontend-proxy", "operation": "ingress", "kind": "server", "startSec": -300, "durationMs": 5, "error": false, "attributes": { "url.path": "/loadgen/swarm", "http.request.method": "POST" } },
+        { "spanId": "v2", "parent": "v1", "service": "load-generator", "operation": "POST /swarm", "kind": "server", "startSec": -299.99, "durationMs": 3, "error": false, "attributes": {} }
+      ]
+    },
+    {
+      "traceId": "e5b4a7f6c8d9e0312256789012345678",
+      "spans": [
+        { "spanId": "w1", "service": "frontend", "operation": "POST /api/checkout", "kind": "server", "startSec": -240, "durationMs": 210, "error": false, "attributes": { "http.route": "/api/checkout" } },
+        { "spanId": "w2", "parent": "w1", "service": "checkout", "operation": "oteldemo.CheckoutService/PlaceOrder", "kind": "server", "startSec": -239.99, "durationMs": 190, "error": false, "attributes": {} },
+        { "spanId": "w3", "parent": "w2", "service": "currency", "operation": "Currency/Convert", "kind": "server", "startSec": -239.9, "durationMs": 2, "error": false, "attributes": {} },
+        { "spanId": "w4", "parent": "w2", "service": "cart", "operation": "POST /oteldemo.CartService/GetCart", "kind": "server", "startSec": -239.8, "durationMs": 6, "error": false, "attributes": {} }
+      ]
+    },
+    {
+      "traceId": "f6c5b8a7d9e0f1423367890123456789",
+      "spans": [
+        { "spanId": "x1", "service": "load-generator", "operation": "GET", "kind": "client", "startSec": -60, "durationMs": 80, "error": false, "attributes": { "user_agent.original": "python-requests/2.32" } },
+        { "spanId": "x2", "parent": "x1", "service": "frontend-proxy", "operation": "ingress", "kind": "server", "startSec": -59.99, "durationMs": 75, "error": false, "attributes": { "url.path": "/api/products" } },
+        { "spanId": "x3", "parent": "x2", "service": "frontend", "operation": "GET /api/products", "kind": "server", "startSec": -59.98, "durationMs": 70, "error": false, "attributes": {} },
+        { "spanId": "x4", "parent": "x3", "service": "product-catalog", "operation": "oteldemo.ProductCatalogService/ListProducts", "kind": "server", "startSec": -59.97, "durationMs": 5, "error": false, "attributes": {} }
+      ]
+    }
+  ]
+}

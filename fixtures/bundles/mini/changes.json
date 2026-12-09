@@ -1,0 +1,36 @@
+{
+  "deploys": [
+    {
+      "id": "D-01JF0MINI00000000000000001", "service": "frontend", "version": "2.4.1", "previousVersion": "2.4.0", "tMin": -90,
+      "author": "Marcus Chen", "kind": "resources", "message": "Give the frontend more memory headroom",
+      "diff": "--- a/frontend/resources\n+++ b/frontend/resources\n-memory: 250M\n+memory: 400M\n+FLAGD_HOST=flagd"
+    },
+    {
+      "id": "D-01JF0MINI00000000000000002", "service": "currency", "version": "1.4.3", "previousVersion": "1.4.2", "tMin": -35,
+      "author": "Priya Raman", "kind": "config", "message": "Raise the currency cache refresh interval",
+      "diff": "--- a/currency/env\n+++ b/currency/env\n-CACHE_REFRESH_SEC=60\n+CACHE_REFRESH_SEC=120"
+    },
+    {
+      "id": "D-01JF0MINI00000000000000003", "service": "cart", "version": "1.9.0", "previousVersion": "1.8.7", "tMin": 10,
+      "author": "Ana Souza", "kind": "config", "message": "Scheduled after now; must never be visible",
+      "diff": "--- a/cart/env\n+++ b/cart/env\n+LOG_LEVEL=debug"
+    }
+  ],
+  "configs": [
+    {
+      "service": "ad", "version": "3.1.0", "image": "ghcr.io/open-telemetry/demo:3.1.0-ad",
+      "env": { "AD_PORT": "9555", "FLAGD_HOST": "flagd", "FLAGD_PORT": "8013", "OTEL_SERVICE_NAME": "ad", "JAVA_TOOL_OPTIONS": "-javaagent:/usr/src/app/opentelemetry-javaagent.jar", "ADS_API_KEY": "sk-not-a-real-key" },
+      "limits": { "cpus": 0.5, "memoryBytes": 314572800 }
+    },
+    {
+      "service": "currency", "version": "1.4.3", "image": "ghcr.io/open-telemetry/demo:3.1.0-currency",
+      "env": { "CURRENCY_PORT": "7001", "CACHE_REFRESH_SEC": "120", "VERSION": "1.4.3" },
+      "limits": { "memoryBytes": 20971520 }
+    },
+    {
+      "service": "flagd", "version": "0.12.0", "image": "ghcr.io/open-feature/flagd:v0.12.0",
+      "env": { "FLAGD_METRICS_EXPORTER": "otel" },
+      "limits": { "memoryBytes": 78643200 }
+    }
+  ]
+}

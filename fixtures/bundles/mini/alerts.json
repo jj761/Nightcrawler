@@ -1,0 +1,7 @@
+{
+  "alerts": [
+    { "name": "ContainerCpuSaturated", "severity": "warn", "labels": { "alertname": "ContainerCpuSaturated", "service": "ad", "severity": "warn" }, "summary": "ad is using 99% of its CPU limit", "startsMin": -6 },
+    { "name": "ServiceLatencyHigh", "severity": "page", "labels": { "alertname": "ServiceLatencyHigh", "service_name": "ad", "severity": "page" }, "summary": "ad p95 latency is 900 ms", "startsMin": -5 },
+    { "name": "FrontendLatencyHigh", "severity": "page", "labels": { "alertname": "FrontendLatencyHigh", "service_name": "frontend", "severity": "page" }, "summary": "frontend p95 latency is 650 ms", "startsMin": -4 }
+  ]
+}

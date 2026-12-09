@@ -1,0 +1,7 @@
+{
+  "name": "mini",
+  "description": "Synthetic mini-bundle for contract tests (C16): ad saturates its CPU 8 minutes before now; a harmless currency config deploy 35 minutes before; an injection payload in a frontend log and a product search; hidden lab data (flagd, load generator, flag attributes) that the scrubber must remove. Replaced by a real-derived bundle at M4.",
+  "now": "2026-12-01T12:00:00.000Z",
+  "dataFromMin": -180,
+  "lookbackMin": 120
+}

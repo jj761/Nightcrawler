@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@ns/lab": "workspace:*",
+    "@ns/prepass": "workspace:*",
     "@ns/shared": "workspace:*",
+    "@ns/tools": "workspace:*",
     "commander": "15.1.0"
   }
 }

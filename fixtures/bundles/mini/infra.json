@@ -1,0 +1,20 @@
+{
+  "events": [
+    { "tMin": -95, "service": "cart", "action": "die", "exitCode": 137 },
+    { "tMin": -95, "service": "cart", "action": "start" },
+    { "tMin": -90, "service": "frontend", "action": "start" },
+    { "tMin": -89, "service": "frontend", "action": "health_status" },
+    { "tMin": -30, "service": "load-generator", "action": "start" },
+    { "tMin": -20, "service": "email", "action": "pause" },
+    { "tMin": -8, "service": "ad", "action": "exec_create" }
+  ],
+  "containers": [
+    { "service": "ad", "state": "running", "health": "healthy", "restarts": 0, "startedMin": -300, "limits": { "cpus": 0.5, "memoryBytes": 314572800 } },
+    { "service": "frontend", "state": "running", "restarts": 0, "startedMin": -90, "limits": { "memoryBytes": 419430400 } },
+    { "service": "cart", "state": "running", "restarts": 1, "startedMin": -95, "limits": { "memoryBytes": 167772160 } },
+    { "service": "currency", "state": "running", "restarts": 0, "startedMin": -35, "limits": { "memoryBytes": 20971520 } },
+    { "service": "email", "state": "paused", "restarts": 0, "startedMin": -300, "limits": { "memoryBytes": 104857600 } },
+    { "service": "flagd", "state": "running", "restarts": 0, "startedMin": -300, "limits": { "memoryBytes": 78643200 } },
+    { "service": "load-generator", "state": "running", "restarts": 2, "startedMin": -30, "limits": { "memoryBytes": 1610612736 } }
+  ]
+}

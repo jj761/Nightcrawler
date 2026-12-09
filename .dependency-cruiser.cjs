@@ -1,7 +1,7 @@
 /**
  * Enforces the package dependency direction (D-017; D-014 for @ns/db):
  *   shared ← everything; db → shared; llm → shared;
- *   tools, prepass → shared, llm; memory, policy → shared, llm, db;
+ *   prepass → shared, llm; tools → shared, llm, prepass (D-054); memory, policy → shared, llm, db;
  *   lab → shared; agents → not bench/lab; bench → not apps; packages → never apps/services;
  *   services/docker-exporter → nothing; services/lab-controller → lab, shared.
  */
@@ -32,7 +32,7 @@ module.exports = {
     onlyMayUse("shared", []),
     onlyMayUse("db", ["shared"]),
     onlyMayUse("llm", ["shared"]),
-    onlyMayUse("tools", ["shared", "llm"]),
+    onlyMayUse("tools", ["shared", "llm", "prepass"]),
     onlyMayUse("prepass", ["shared", "llm"]),
     onlyMayUse("memory", ["shared", "llm", "db"]),
     onlyMayUse("policy", ["shared", "llm", "db"]),
