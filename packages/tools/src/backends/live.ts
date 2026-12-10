@@ -223,7 +223,9 @@ export function liveBackends(ep: LiveEndpoints): Backends {
         return d.result.map((r) => ({ labels: r.metric, points: (r.values ?? []).map(([t, v]) => [t * 1000, promNumber(v)] as [number, number]) }));
       },
       async metricNames() {
-        return prom<string[]>(ep.prometheus, "/api/v1/label/__name__/values", {}, ep.timeoutMs);
+        // The label-values endpoint only takes GET.
+        const r = await getJson<PromResponse<string[]>>(`${ep.prometheus}/api/v1/label/__name__/values`, { timeoutMs: ep.timeoutMs ?? 20_000 });
+        return r.data;
       },
     },
     traces: {
