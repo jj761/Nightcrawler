@@ -54,6 +54,17 @@ export interface ValidateOptions {
   /** Longest wait for a quiet lab before giving up on this scenario. */
   quietTimeoutMin?: number;
   recoveryTimeoutMin?: number;
+  /** Recording (M4): called at the scenario's key moments. A hook that throws fails the scenario. */
+  hooks?: ScenarioHooks;
+}
+
+export interface ScenarioHooks {
+  /** The lab is quiet at the scenario's load and the baseline starts: the visible window opens. */
+  onBaselineStart?(at: Date): Promise<void> | void;
+  /** The first expected alert fired (Alertmanager's startsAt). */
+  onAlert?(firedAt: Date): Promise<void> | void;
+  /** Observation is over; the fault is still active and is reverted right after this returns. */
+  onObserved?(at: Date): Promise<void> | void;
 }
 
 export interface ManifestResult {
@@ -77,13 +88,14 @@ export interface ValidationResult {
   injectedAt?: string;
   deployId?: string;
   decoys: Array<{ minutesBefore: number; service: string; deployId?: string; error?: string; undone?: boolean }>;
-  firstAlert?: { alertname: string; service?: string; latencySec: number };
+  firstAlert?: { alertname: string; service?: string; latencySec: number; firedAt?: string };
   alertsSeen: string[];
   /** Targets restarted while waiting for a quiet lab (down with no fault active). */
   healed: string[];
   manifest: ManifestResult[];
   recovered?: boolean;
   recoverySec?: number;
+  revertedAt?: string;
   revertError?: string;
   finishedAt?: string;
 }
@@ -223,6 +235,7 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
 
     const baselineMin = opts.quick ? Math.min(5, s.timing.baselineMin) : s.timing.baselineMin;
     const start = deps.now().getTime();
+    await opts.hooks?.onBaselineStart?.(new Date(start));
     const injectAt = start + baselineMin * MIN;
     const before = s.decoys
       .filter((d) => d.minutesBefore > 0)
@@ -257,8 +270,10 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
           alertname: hit.alertname,
           ...(hit.service ? { service: hit.service } : {}),
           latencySec: Math.round((deps.now().getTime() - injectedAt.getTime()) / 1000),
+          firedAt: hit.startsAt,
         };
         deps.log(`  alert ${alertKey(hit)} after ${res.firstAlert.latencySec}s`);
+        await opts.hooks?.onAlert?.(new Date(hit.startsAt));
         break;
       }
       if (deps.now().getTime() >= deadline) break;
@@ -277,10 +292,12 @@ export async function validateScenario(s: Scenario, deps: ValidateDeps, opts: Va
     for (const a of await deps.firingAlerts()) if (Date.parse(a.startsAt) >= injectedAt.getTime() - 60_000) seen.add(alertKey(a));
     res.alertsSeen = [...seen].sort();
 
+    if (res.firstAlert) await opts.hooks?.onObserved?.(deps.now());
     await deps.controller.revert();
     injected = false;
     // Recovery is judged at the scenario's own load, the load its golden baseline was read at (D-044).
     const revertedAt = deps.now().getTime();
+    res.revertedAt = new Date(revertedAt).toISOString();
     deps.log("  reverted; waiting for recovery");
 
     const recoverBy = revertedAt + (opts.recoveryTimeoutMin ?? 8) * MIN;
