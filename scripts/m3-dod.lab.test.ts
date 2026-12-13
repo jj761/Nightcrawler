@@ -1,7 +1,8 @@
 /**
  * M3 definition of done (`pnpm test:lab scripts/m3-dod`): with dev scenario
  * S-FLAG-ADCPU-01 injected (adHighCpu, no decoys), the pre-pass over the live
- * lab ranks `ad` first. Needs `pnpm lab:up` and a quiet lab. Always reverts.
+ * lab ranks `ad` first. Needs `pnpm lab:up` and a quiet lab. Sets the load to
+ * the scenario's 5 users and waits a 10-minute baseline first. Always reverts.
  * Writes the summary to bench-data/lab/validation/m3-dod-prepass.{md,json}.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -40,21 +41,29 @@ describe("M3 DoD", () => {
     const pages = (await firing()).filter((a) => a.labels.severity === "page");
     expect(pages.map((a) => a.labels.alertname), "the lab is not quiet").toEqual([]);
 
+    // Same preparation as the validation runner: fresh load at the scenario's user count, then a baseline.
+    const load = await fetch(`${controller}/load`, { method: "POST", headers, body: JSON.stringify({ users: 5, fresh: true }) });
+    expect(load.status, await load.clone().text()).toBe(200);
+    await sleep(10 * 60_000);
+    const stillQuiet = (await firing()).filter((a) => a.labels.severity === "page");
+    expect(stillQuiet.map((a) => a.labels.alertname), "a page alert fired during the baseline").toEqual([]);
+
     const injectedAt = Date.now();
     const res = await ctl("POST", `/scenarios/${SCENARIO}/inject`);
     expect(res.status, await res.clone().text()).toBe(201);
 
-    // Wait for the first expected page alert (up to 8 minutes), as the recorder will.
+    // Wait for the first of the scenario's expected alerts (up to 8 minutes), as the validation runner does.
+    // With ad capped at 1 CPU (D-047) the warn ContainerCpuSaturated often comes first; latency pages may not fire at 5 users.
     let alertAt: number | undefined;
     while (Date.now() - injectedAt < 8 * 60_000) {
-      const hit = (await firing()).find((a) => a.labels.severity === "page" && ["ServiceLatencyHigh", "FrontendLatencyHigh"].includes(a.labels.alertname ?? ""));
+      const hit = (await firing()).find((a) => ["ContainerCpuSaturated", "ServiceLatencyHigh", "FrontendLatencyHigh"].includes(a.labels.alertname ?? ""));
       if (hit) {
         alertAt = Date.parse(hit.startsAt);
         break;
       }
       await sleep(15_000);
     }
-    expect(alertAt, "no page alert within 8 minutes").toBeDefined();
+    expect(alertAt, "no expected alert within 8 minutes").toBeDefined();
     await sleep(60_000);
 
     const backends = scrubBackends(
@@ -74,9 +83,9 @@ describe("M3 DoD", () => {
     const out = join(root, "bench-data", "lab", "validation");
     mkdirSync(out, { recursive: true });
     const md = renderPrepass(summary);
-    writeFileSync(join(out, "m3-dod-prepass.md"), `# M3 DoD pre-pass, ${SCENARIO}\n\ninjected ${new Date(injectedAt).toISOString()}, first page alert ${new Date(alertAt as number).toISOString()}\n\n${md}\n`);
+    writeFileSync(join(out, "m3-dod-prepass.md"), `# M3 DoD pre-pass, ${SCENARIO}\n\ninjected ${new Date(injectedAt).toISOString()}, first alert ${new Date(alertAt as number).toISOString()}\n\n${md}\n`);
     writeFileSync(join(out, "m3-dod-prepass.json"), JSON.stringify(summary, null, 2));
     console.log(md);
     expect(summary.ranking[0]?.component).toBe("ad");
-  }, 15 * 60_000);
+  }, 25 * 60_000);
 });

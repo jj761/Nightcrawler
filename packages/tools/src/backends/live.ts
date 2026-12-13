@@ -131,14 +131,23 @@ const SERVICE_FIELDS = ["resource.service.name", "resource.attributes.service.na
 
 type Doc = Record<string, unknown>;
 
-function dig(doc: Doc, path: string): unknown {
-  if (path in doc) return doc[path];
-  let cur: unknown = doc;
-  for (const part of path.split(".")) {
-    if (cur && typeof cur === "object" && part in (cur as Doc)) cur = (cur as Doc)[part];
-    else return undefined;
+/**
+ * Read a dotted path where any suffix may be a flat key: the exporter writes
+ * `resource: {"service.name": …}`, other setups nest it.
+ */
+function dig(doc: unknown, path: string): unknown {
+  if (!doc || typeof doc !== "object") return undefined;
+  const o = doc as Doc;
+  if (path in o) return o[path];
+  const parts = path.split(".");
+  for (let k = 1; k < parts.length; k++) {
+    const head = parts.slice(0, k).join(".");
+    if (head in o) {
+      const v = dig(o[head], parts.slice(k).join("."));
+      if (v !== undefined) return v;
+    }
   }
-  return cur;
+  return undefined;
 }
 
 function firstString(doc: Doc, paths: string[]): string | undefined {
@@ -177,7 +186,7 @@ export function fromOpenSearch(doc: Doc): LogRecord {
 
 function logQueryBody(q: Omit<LogQuery, "limit"> & { contains?: string }, size: number, sort: "asc" | "desc") {
   const must: unknown[] = [{ range: { "@timestamp": { gte: new Date(q.start).toISOString(), lte: new Date(q.end).toISOString() } } }];
-  if (q.service) must.push({ bool: { should: SERVICE_FIELDS.map((f) => ({ term: { [f]: q.service } })), minimum_should_match: 1 } });
+  if (q.service) must.push({ bool: { should: SERVICE_FIELDS.flatMap((f) => [{ term: { [f]: q.service } }, { term: { [`${f}.keyword`]: q.service } }]), minimum_should_match: 1 } });
   if (q.contains) must.push({ match_phrase: { body: q.contains } });
   return { size, sort: [{ "@timestamp": sort }], query: { bool: { must } } };
 }
