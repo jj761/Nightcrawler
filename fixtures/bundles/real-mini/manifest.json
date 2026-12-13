@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "real-mini",
+  "scenarioId": "S-FLAG-ADCPU-01",
+  "split": "dev",
+  "campaign": "fixture",
+  "demo": {
+    "tag": "3.1.0",
+    "sha": "dedc0178918e260823323b8d95005a8cb924b007"
+  },
+  "recordedAt": "2026-12-13T15:18:45.500Z",
+  "times": {
+    "visibleFrom": "2026-12-13T14:57:13.746Z",
+    "injectedAt": "2026-12-13T15:05:59.140Z",
+    "alertFiredAt": "2026-12-13T15:08:13.746Z",
+    "investigationNow": "2026-12-13T15:09:13.746Z",
+    "revertedAt": "2026-12-13T15:13:23.536Z"
+  },
+  "firstAlert": {
+    "alertname": "ContainerCpuSaturated",
+    "service": "ad"
+  },
+  "prom": {
+    "snapshotDir": "prom"
+  },
+  "counts": {
+    "alerts": 1,
+    "traces": 60,
+    "spans": 537,
+    "logs": 200,
+    "events": 0,
+    "deploys": 0,
+    "configs": 3,
+    "containers": 3,
+    "edges": 2
+  },
+  "checksums": {
+    "alerts.json": "4213f2c4429510e3b69865b0bc5d8c5e3dfe4992ff6f885e6895c007e097f6bb",
+    "traces.jsonl": "e7fbf98b710e02aff7dd2ee8478eebe6dc74941965c6ac87ac68744dc0f99aeb",
+    "logs.jsonl": "8247321f5c09abdd53d9053e23cf026c2f3a7678ac69a5c97f6dedb4c6822ad4",
+    "docker_events.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deploys.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "configs.json": "3b869c33560259044454446375e1a71aafd4a48ae038ebda9b2884077e3d2b3f",
+    "containers.json": "9e421ab7f4c44a89ce1c2e93995c8c85aa32f363cdfea37fe0bb74398c597a29",
+    "topology.json": "2ce7789e2b61d9ca858a4f21952c565a18252f321c45e7ba6fc941246dddc8ab",
+    "ground_truth.json": "046a826151275107063e00950192d5a568465a8d527a4b71ffdc171635b5f9c9"
+  }
+}

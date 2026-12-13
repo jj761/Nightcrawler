@@ -1,9 +1,16 @@
-/** `ns record`, `ns bundle:verify`, `ns bundle:audit`, `ns bundle:rescrub`, `ns bundle:list` (M4). */
+/** `ns record`, `ns bundle:verify`, `ns bundle:audit`, `ns bundle:rescrub`, `ns bundle:mini`, `ns bundle:list` (M4). */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "commander";
 import {
   auditBundle,
+  cutBundle,
+  exerciseMini,
+  readBundleData,
+  recordingMetrics,
+  replayBackends,
+  writeBundle,
+  writeCanned,
   campaignSnapshotDir,
   idsInAnyCampaign,
   initState,
@@ -188,6 +195,48 @@ export function registerRecordCommands(program: Command, env: () => ScenarioCliE
       }
       out(`${dirs.length - leaky}/${dirs.length} bundles clean`);
       if (leaky || !dirs.length) process.exitCode = 1;
+    });
+  program
+    .command("bundle:mini")
+    .description("Cut a recorded bundle into the real-derived test fixture, with canned PromQL responses (C15) [M4]")
+    .requiredOption("--from <bundle>", "source bundle id")
+    .option("--services <list>", "services to keep", "ad,frontend,product-catalog")
+    .option("--minutes <n>", "minutes before investigationNow to keep", "12")
+    .option("--out <dir>", "output directory", "fixtures/bundles/real-mini")
+    .action(async (o: { from: string; services: string; minutes: string; out: string }) => {
+      const root = env().root;
+      const bp = benchPaths(root);
+      const src = join(bp.bundlesRoot, o.from);
+      const m = readManifest(src);
+      const services = o.services.split(",").map((x) => x.trim()).filter(Boolean);
+      const cut = cutBundle(readBundleData(src), m, services, Number(o.minutes));
+      const outDir = join(root, o.out);
+      // The fixture keeps its scenario's answer so scorer tests can use it later; it is a dev scenario.
+      const gt = JSON.parse(readFileSync(join(src, "ground_truth.json"), "utf8")) as unknown;
+      const { checksums: _c, counts: _n, ...rest } = m;
+      const manifest = writeBundle(outDir, { ...rest, bundleId: "real-mini", campaign: "fixture", times: cut.times }, cut.data, gt);
+      const srv = await startReplayProm({
+        snapshotDir: join(bp.campaignsRoot, m.campaign, m.prom.snapshotDir),
+        workDir: join(root, "bench-data", "replay", "mini"),
+        index: 8,
+      });
+      try {
+        const w = replayWindow(manifest);
+        const rec = recordingMetrics(replayMetrics(srv.url, w), new Set(services));
+        const b = replayBackends(cut.data, w, rec);
+        const ids = {
+          component: services[0] ?? "frontend",
+          ...(cut.data.traces[0] ? { traceId: cut.data.traces[0].traceId } : {}),
+          ...(cut.data.deploys[0] ? { deployId: cut.data.deploys[0].id } : {}),
+        };
+        const run = await exerciseMini(b, ids);
+        writeCanned(outDir, rec.entries());
+        const failed = Object.entries(run.results).filter(([, r]) => r.isError).map(([n]) => n);
+        out(`wrote ${o.out}: ${manifest.counts.traces} traces, ${manifest.counts.logs} logs, ${rec.entries().length} canned queries`);
+        out(`prepass top: ${run.prepassTop.join(", ")}; tool errors: ${failed.length ? failed.join(", ") : "none"}`);
+      } finally {
+        await srv.stop();
+      }
     });
 }
 

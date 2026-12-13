@@ -1,0 +1,16 @@
+[
+ {
+  "from": "frontend",
+  "to": "ad",
+  "rate": 0.3059523809523809,
+  "errorRatio": 0,
+  "source": "traces"
+ },
+ {
+  "from": "frontend",
+  "to": "product-catalog",
+  "rate": 3.8428571428571425,
+  "errorRatio": 0,
+  "source": "traces"
+ }
+]

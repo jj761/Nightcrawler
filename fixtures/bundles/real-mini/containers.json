@@ -1,0 +1,35 @@
+[
+ {
+  "service": "ad",
+  "state": "running",
+  "restarts": 0,
+  "limits": {
+   "cpus": 1,
+   "memoryBytes": 314572800
+  },
+  "health": "healthy",
+  "startedAt": 1797165078042,
+  "finishedAt": 1797164559373
+ },
+ {
+  "service": "frontend",
+  "state": "running",
+  "restarts": 0,
+  "limits": {
+   "memoryBytes": 419430400
+  },
+  "health": "healthy",
+  "startedAt": 1797168572921
+ },
+ {
+  "service": "product-catalog",
+  "state": "running",
+  "restarts": 0,
+  "limits": {
+   "memoryBytes": 52428800
+  },
+  "health": "healthy",
+  "startedAt": 1797165080977,
+  "finishedAt": 1797164554153
+ }
+]

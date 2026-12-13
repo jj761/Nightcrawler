@@ -1,0 +1,16 @@
+{
+  "components": [
+    "ad"
+  ],
+  "categories": [
+    "cpu_saturation",
+    "application_slowness"
+  ],
+  "mechanism": "ad service saturates its CPU and slows down ad requests",
+  "remediations": [
+    {
+      "action": "escalate_to_owner",
+      "target": "ad"
+    }
+  ]
+}

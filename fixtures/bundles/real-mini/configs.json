@@ -1,0 +1,63 @@
+[
+ {
+  "service": "ad",
+  "version": "3.10.7",
+  "image": "ghcr.io/open-telemetry/demo:3.1.0-ad",
+  "env": {
+   "_JAVA_OPTIONS": "",
+   "AD_PORT": "9555",
+   "AD_PROMETHEUS_PORT": "9465",
+   "JAVA_HOME": "/opt/java/openjdk",
+   "JAVA_TOOL_OPTIONS": "-javaagent:/usr/src/app/opentelemetry-javaagent.jar -Xmx200m",
+   "JAVA_VERSION": "jdk-24.0.2+12",
+   "LANG": "en_US.UTF-8",
+   "LANGUAGE": "en_US:en",
+   "LC_ALL": "en_US.UTF-8",
+   "MAX_IDLE_CONNS": "64",
+   "METRICS_EXPORT_INTERVAL_MS": "60000",
+   "PATH": "/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  },
+  "limits": {
+   "cpus": 1,
+   "memoryBytes": 314572800
+  }
+ },
+ {
+  "service": "frontend",
+  "version": "2.4.6",
+  "image": "ghcr.io/open-telemetry/demo:3.1.0-frontend",
+  "env": {
+   "AD_ADDR": "ad:9555",
+   "CART_ADDR": "cart:7070",
+   "CHECKOUT_ADDR": "checkout:5050",
+   "CURRENCY_ADDR": "currency:7001",
+   "ENV_PLATFORM": "local",
+   "FRONTEND_ADDR": "frontend:8080",
+   "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+   "PORT": "8080",
+   "PRODUCT_CATALOG_ADDR": "product-catalog:3550",
+   "RECOMMENDATION_ADDR": "recommendation:9001",
+   "SHIPPING_ADDR": "http://shipping:50050",
+   "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt",
+   "WEB_OTEL_SERVICE_NAME": "frontend-web"
+  },
+  "limits": {
+   "memoryBytes": 419430400
+  }
+ },
+ {
+  "service": "product-catalog",
+  "version": "2.5.3",
+  "image": "ghcr.io/open-telemetry/demo:3.1.0-product-catalog",
+  "env": {
+   "DB_CONNECTION_STRING": "postgres://astronomy_user:astronomy_password@astronomy-db/astronomy_db?sslmode=disable",
+   "GOMEMLIMIT": "40MiB",
+   "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+   "PRODUCT_CATALOG_PORT": "3550",
+   "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt"
+  },
+  "limits": {
+   "memoryBytes": 52428800
+  }
+ }
+]

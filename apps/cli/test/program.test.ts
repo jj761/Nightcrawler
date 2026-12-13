@@ -20,6 +20,7 @@ describe("ns cli", () => {
       "bundle:rescrub",
       "bundle:verify",
       "bundle:audit",
+      "bundle:mini",
       ...COMMANDS.map((c) => c.name),
     ]);
     expect(names).toContain("investigate");
