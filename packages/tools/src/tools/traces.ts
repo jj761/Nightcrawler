@@ -4,6 +4,7 @@ import type { Span, Trace } from "@ns/shared";
 import { ToolError, defineTool } from "../tool.ts";
 import { round, untrusted } from "../format.ts";
 import { iso, lastMinutes, resolveRange, TimeText, WindowMin } from "./common.ts";
+import { LOOKBACK_DELTA_MS } from "../promql-guard.ts";
 
 const MIN = 60_000;
 
@@ -132,20 +133,30 @@ export const latencyBreakdown = defineTool({
   roles: ["traces"],
   family: "traces",
   async execute(input, ctx, notes) {
-    const w = input.window_min ?? 10;
     const now = ctx.backends.clock.now();
+    // Prometheus reads at least LOOKBACK_DELTA_MS behind an instant query, so every
+    // query must fit, with that reach, inside the visible history (short in replay).
+    const reachMin = LOOKBACK_DELTA_MS / MIN;
+    const availMin = Math.floor((now - ctx.backends.visibleFrom()) / MIN);
+    if (availMin < reachMin) throw new ToolError(`only ${availMin} min of history is visible; latency_breakdown needs at least ${reachMin}`);
+    const asked = input.window_min ?? 10;
+    const w = Math.min(asked, availMin);
+    if (w < asked) notes.push(`window shortened to ${w} min: that is all the visible history`);
     const [start] = lastMinutes(ctx, w + 30, notes);
     const sel = `client="${input.service.replace(/"/g, "")}"`;
     const q = (expr: string, at: number, win: number) => ctx.backends.metrics.instant(expr.replaceAll("$W", `${Math.max(1, Math.round(win))}m`), at);
     const baseAt = now - w * MIN;
     const baseWin = Math.max(1, (baseAt - start) / MIN - 1);
+    const hasBase = baseAt - Math.max(baseWin, reachMin) * MIN >= ctx.backends.visibleFrom();
+    if (!hasBase) notes.push(`no "before" figures: not enough history before the last ${w} min`);
+    const none = Promise.resolve([] as Awaited<ReturnType<typeof q>>);
     const [rate, fail, p50, p95, bp50, bp95] = await Promise.all([
       q(`sum by (server) (rate(${REQUESTS}{${sel}}[$W]))`, now, w),
       q(`sum by (server) (rate(${FAILED}{${sel}}[$W]))`, now, w),
       q(`histogram_quantile(0.5, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, now, w),
       q(`histogram_quantile(0.95, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, now, w),
-      q(`histogram_quantile(0.5, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, baseAt, baseWin),
-      q(`histogram_quantile(0.95, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, baseAt, baseWin),
+      hasBase ? q(`histogram_quantile(0.5, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, baseAt, baseWin) : none,
+      hasBase ? q(`histogram_quantile(0.95, sum by (le, server) (rate(${CLIENT_BUCKET}{${sel}}[$W])))`, baseAt, baseWin) : none,
     ]);
     const by = (xs: typeof rate) => new Map(xs.map((x) => [x.labels.server as string, x.v]));
     const [mf, m50, m95, b50, b95] = [by(fail), by(p50), by(p95), by(bp50), by(bp95)];

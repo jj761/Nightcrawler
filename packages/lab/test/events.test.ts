@@ -30,6 +30,7 @@ describe("normalizeEvent", () => {
     expect(
       normalizeEvent(raw({ "com.docker.compose.project": "nightshift-lab" }, "health_status: healthy"))?.action,
     ).toBe("health_status");
+    expect(normalizeEvent(raw({ "com.docker.compose.project": "nightshift-lab" }, "exec_start: sh -c probe"))).toBeUndefined();
   });
 });
 

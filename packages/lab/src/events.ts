@@ -79,6 +79,9 @@ export function normalizeEvent(raw: RawDockerEvent): DockerEventRecord | undefin
   const ms = Number(BigInt(timeNano) / 1_000_000n);
   // "health_status: healthy" → "health_status"; "exec_start: sh -c …" → "exec_start"
   const action = raw.Action.split(":")[0]?.trim() ?? raw.Action;
+  // Health checks emit three exec_* events every few seconds per container; they are
+  // never shown (VISIBLE_ACTIONS) and grew the log to 340 MB in three days.
+  if (action.startsWith("exec_")) return undefined;
   const rec: DockerEventRecord = {
     at: new Date(ms).toISOString(),
     timeNano,
