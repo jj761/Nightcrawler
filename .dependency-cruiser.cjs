@@ -44,6 +44,13 @@ module.exports = {
       to: { path: "^packages/(bench|lab)/" },
     },
     {
+      name: "ground-truth-only-for-scorer",
+      comment: "ground_truth.json is read only by the scorer and the leakage audit (PLAN §7.1).",
+      severity: "error",
+      from: { pathNot: "^packages/bench/(src/scorer/|src/bundle/audit\\.ts$|test/)" },
+      to: { path: "^packages/bench/src/scorer/ground-truth\\.ts$" },
+    },
+    {
       name: "packages-not-apps",
       comment: "Libraries never import apps or services.",
       severity: "error",

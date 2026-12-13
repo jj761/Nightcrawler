@@ -2,22 +2,12 @@ import { Command } from "commander";
 import { registerLabCommands, type LabClientEnv } from "./lab-commands.ts";
 import { defaultScenarioEnv, registerScenarioCommands, type ScenarioCliEnv } from "./scenario-commands.ts";
 import { registerInvestigateCommand, type InvestigateEnv } from "./investigate-commands.ts";
+import { registerRecordCommands } from "./record-commands.ts";
 import { findRepoRoot } from "@ns/shared/node";
 import { labUrlsFromEnv } from "@ns/lab";
 
 /** Every `ns` command, with the milestone that implements it. */
 export const COMMANDS: ReadonlyArray<{ name: string; milestone: string; description: string }> = [
-  { name: "record", milestone: "M4", description: "Record a campaign of scenarios into bundles" },
-  {
-    name: "bundle:verify",
-    milestone: "M4",
-    description: "Check bundle checksums and trace coverage",
-  },
-  {
-    name: "bundle:audit",
-    milestone: "M4",
-    description: "Scan bundles and tool outputs for ground-truth leakage",
-  },
   {
     name: "bench",
     milestone: "M5",
@@ -74,6 +64,7 @@ export function buildProgram(
   registerLabCommands(program, labEnv, out);
   registerScenarioCommands(program, scenarioEnv, out);
   registerInvestigateCommand(program, investigateEnv, out);
+  registerRecordCommands(program, scenarioEnv, out);
 
   for (const cmd of COMMANDS) {
     program

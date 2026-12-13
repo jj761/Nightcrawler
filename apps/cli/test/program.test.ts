@@ -15,6 +15,10 @@ describe("ns cli", () => {
       "scenario:revert",
       "scenario:validate",
       "investigate",
+      "record",
+      "bundle:list",
+      "bundle:verify",
+      "bundle:audit",
       ...COMMANDS.map((c) => c.name),
     ]);
     expect(names).toContain("investigate");
@@ -26,11 +30,10 @@ describe("ns cli", () => {
     await buildProgram((l) => lines.push(l)).parseAsync([
       "node",
       "ns",
-      "record",
-      "--campaign",
-      "x",
+      "bench",
+      "run",
     ]);
-    expect(lines).toEqual(["ns record: not implemented yet (M4)"]);
+    expect(lines).toEqual(["ns bench: not implemented yet (M5)"]);
     process.exitCode = 0;
   });
 
