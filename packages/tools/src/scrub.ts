@@ -9,6 +9,7 @@ import {
   isFlagAttribute,
   isHiddenEnvKey,
   isHiddenMetricName,
+  mentionsFaultMarker,
   mentionsFlagKey,
   mentionsHiddenComponent,
   mentionsHiddenPath,
@@ -37,7 +38,7 @@ function isHiddenService(name: string | undefined): boolean {
 }
 
 function isHiddenText(text: string): boolean {
-  return mentionsFlagKey(text) || mentionsLabTooling(text) || mentionsHiddenComponent(text);
+  return mentionsFlagKey(text) || mentionsLabTooling(text) || mentionsHiddenComponent(text) || mentionsFaultMarker(text);
 }
 
 // ---------- metrics ----------

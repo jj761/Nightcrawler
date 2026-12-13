@@ -114,9 +114,14 @@ describe("logs, events, deploys, configs, containers", () => {
       { t: T, service: "frontend", level: "info", body: "evaluated adHighCpu", attributes: {} },
       { t: T, service: "frontend", level: "info", body: "proxied /flagservice/x", attributes: {} },
       { t: T, service: "frontend", level: "info", body: "ok", attributes: { "feature_flag.key": "x" } },
+      { t: T, service: "ad", level: "info", body: "High CPU-Load problempattern enabled", attributes: {} },
+      { t: T, service: "fraud-detection", level: "info", body: "Warning: FeatureFlag 'x' is activated, overloading queue now.", attributes: {} },
+      { t: T, service: "checkout", level: "info", body: "Done with #12 messages for overload simulation.", attributes: {} },
+      { t: T, service: "ad", level: "info", body: "Triggering a manual garbage collection, next one in 10 seconds", attributes: {} },
+      { t: T, service: "ad", level: "warn", body: "Request for ads took 1834 ms, exceeding the 500 ms budget", attributes: {} },
       { t: T, service: "frontend", level: "info", body: "request complete", attributes: {} },
     ];
-    expect(scrubLogs(logs).map((l) => l.body)).toEqual(["request complete"]);
+    expect(scrubLogs(logs).map((l) => l.body)).toEqual(["Request for ads took 1834 ms, exceeding the 500 ms budget", "request complete"]);
   });
   it("keeps only allowlisted docker actions from visible services", () => {
     const out = scrubEvents([

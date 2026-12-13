@@ -65,3 +65,13 @@ export function mentionsLabTooling(text: string): boolean {
 export function mentionsHiddenComponent(text: string): boolean {
   return /(^|[^a-z0-9])(flagd|openfeature|locust|load-?generator|ns-docker-exporter|opamp)([^a-z0-9]|$)/i.test(text);
 }
+
+/**
+ * Lines the demo services log only because a fault flag is on, naming the
+ * mechanism: ad's "High CPU-Load problempattern enabled", "FeatureFlag '…' is
+ * activated/enabled", the Kafka "overload simulation", ad's "Triggering a
+ * manual garbage collection". Symptoms (errors, slowness) stay visible.
+ */
+export function mentionsFaultMarker(text: string): boolean {
+  return /problem\s*-?pattern|feature\s*-?flag|overload(ing)?\s+(simulation|queue)|manual\s+garbage\s+collection/i.test(text);
+}
