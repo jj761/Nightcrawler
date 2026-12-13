@@ -165,7 +165,8 @@ export function scrubDeploy(d: Deploy): Deploy | undefined {
 export function scrubConfig(c: ServiceConfig): ServiceConfig | undefined {
   if (isHiddenService(c.service)) return undefined;
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(c.env)) if (!isHiddenEnvKey(k) && !isHiddenText(v)) env[k] = v;
+  // Keys too: OPAMP_SERVER_* or LOCUST_WEB_PORT name hidden components (found by the M4 audit).
+  for (const [k, v] of Object.entries(c.env)) if (!isHiddenEnvKey(k) && !isHiddenText(k) && !isHiddenText(v) && !mentionsHiddenPath(v)) env[k] = v;
   return { ...c, env };
 }
 

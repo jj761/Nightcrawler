@@ -145,6 +145,11 @@ describe("logs, events, deploys, configs, containers", () => {
     expect(c?.env).toEqual({ AD_PORT: "9555" });
     expect(scrubConfig({ service: "flagd", version: "1", image: "i", env: {}, limits: {} })).toBeUndefined();
   });
+
+  it("drops env entries whose key or value names hidden components or paths", () => {
+    const env = { OPAMP_SERVER_UI_PORT: "4321", LOCUST_WEB_PORT: "8089", PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://localhost:8080/otlp-http/v1/traces", FRONTEND_PORT: "8080" };
+    expect(scrubConfig({ service: "frontend", version: "1", image: "i", env, limits: {} })?.env).toEqual({ FRONTEND_PORT: "8080" });
+  });
   it("shows paused containers as running and hides lab containers", () => {
     expect(scrubContainer({ service: "email", state: "paused", restarts: 0, limits: {} })?.state).toBe("running");
     expect(scrubContainer({ service: "flagd", state: "running", restarts: 0, limits: {} })).toBeUndefined();
