@@ -115,6 +115,24 @@ interface Capture {
   atNow?: Promise<{ containers: Awaited<ReturnType<Backends["containers"]["list"]>>; configs: NonNullable<Awaited<ReturnType<Backends["configs"]["get"]>>>[]; topology: Edge[] }>;
 }
 
+/**
+ * Retry a capture step a few times. A frozen container can make a single
+ * lab call time out (seen once on a hang scenario), which used to lose the
+ * whole bundle. The error names the step that kept failing.
+ */
+export async function withRetry<T>(what: string, f: () => Promise<T>, sleep: (ms: number) => Promise<void>, tries = 4, gapMs = 10_000): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await f();
+    } catch (e) {
+      last = e;
+      if (i < tries - 1) await sleep(gapMs);
+    }
+  }
+  throw new Error(`${what}: ${last instanceof Error ? last.message : String(last)}`);
+}
+
 /** Record one scenario. Returns the validation result and the bundle dir when one was written. */
 export async function recordScenario(
   s: Scenario,
@@ -161,11 +179,12 @@ export async function recordScenario(
         cap.atNow = (async () => {
           const wait = inv - now();
           if (wait > 0) await deps.validate.sleep(wait);
-          const containers = await b.containers.list();
+          const retry = <T>(what: string, f: () => Promise<T>) => withRetry(what, f, (ms) => deps.validate.sleep(ms));
+          const containers = await retry("containers", () => b.containers.list());
           const configs = (await Promise.all(containers.map((c) => b.configs.get(c.service).catch(() => undefined)))).filter(
             (c): c is NonNullable<typeof c> => c !== undefined,
           );
-          const topology = await computeTopology(b.metrics, inv, 15, deps.staticEdges);
+          const topology = await retry("topology", () => computeTopology(b.metrics, inv, 15, deps.staticEdges));
           return { containers, configs, topology };
         })();
         // Never leave an unhandled rejection while the runner observes; the error resurfaces when awaited.
@@ -192,9 +211,9 @@ export async function recordScenario(
   deps.log("  exporting bundle");
   const end = observedAt;
   const [logs, events, deploys, snap] = await Promise.all([
-    exportLogs(b, visibleFrom, end),
-    b.events.list(visibleFrom, end),
-    b.deploys.list(visibleFrom, end),
+    withRetry("logs", () => exportLogs(b, visibleFrom, end), (ms) => deps.validate.sleep(ms)),
+    withRetry("events", () => b.events.list(visibleFrom, end), (ms) => deps.validate.sleep(ms)),
+    withRetry("deploys", () => b.deploys.list(visibleFrom, end), (ms) => deps.validate.sleep(ms)),
     atNow,
   ]);
   if (logs.truncated) deps.log(`  logs capped at ${logs.logs.length}`);

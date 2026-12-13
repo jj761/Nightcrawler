@@ -120,3 +120,36 @@ export function listBundles(root: string): string[] {
     .map((d) => join(root, d.name))
     .sort();
 }
+
+/**
+ * Re-apply a filter to the data files of an existing bundle and rewrite them
+ * with fresh checksums and counts. Used when scrub rules tighten after a
+ * recording; ground_truth.json and the times are left as they are.
+ */
+export function rewriteBundleData(dir: string, transform: (data: BundleData) => BundleData): string[] {
+  const manifest = readManifest(dir);
+  const before = serialize(readBundleData(dir));
+  const data = transform(readBundleData(dir));
+  const after = serialize(data);
+  const changed = (Object.keys(after) as DataFile[]).filter((f) => after[f] !== before[f]);
+  if (!changed.length) return [];
+  const counts = {
+    ...manifest.counts,
+    alerts: data.alerts.length,
+    traces: data.traces.length,
+    spans: data.traces.reduce((n, t) => n + t.spans.length, 0),
+    logs: data.logs.length,
+    events: data.events.length,
+    deploys: data.deploys.length,
+    configs: data.configs.length,
+    containers: data.containers.length,
+    edges: data.topology.length,
+  };
+  const checksums = { ...manifest.checksums };
+  for (const f of changed) {
+    writeFileSync(join(dir, f), after[f]);
+    checksums[f] = sha256(after[f]);
+  }
+  writeFileSync(join(dir, MANIFEST_FILE), `${JSON.stringify(BundleManifest.parse({ ...manifest, counts, checksums }), null, 2)}\n`);
+  return changed;
+}

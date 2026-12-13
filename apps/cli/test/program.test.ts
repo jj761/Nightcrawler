@@ -17,6 +17,7 @@ describe("ns cli", () => {
       "investigate",
       "record",
       "bundle:list",
+      "bundle:rescrub",
       "bundle:verify",
       "bundle:audit",
       ...COMMANDS.map((c) => c.name),

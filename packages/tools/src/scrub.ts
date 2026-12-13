@@ -153,10 +153,11 @@ export function scrubDeploy(d: Deploy): Deploy | undefined {
   if (isHiddenService(d.service)) return undefined;
   const diff = d.diff
     .split("\n")
-    .filter((l) => !isHiddenText(l))
+    .filter((l) => !isHiddenText(l) && !mentionsHiddenPath(l))
     .filter((l) => {
+      // Same key rules as scrubConfig, so diff context lines can't show what the config view hides.
       const m = /^[+\- ]\s*([A-Za-z_][A-Za-z0-9_]*)=/.exec(l);
-      return !m || !isHiddenEnvKey(m[1] as string);
+      return !m || (!isHiddenEnvKey(m[1] as string) && !isHiddenText(m[1] as string));
     })
     .join("\n");
   return { ...d, diff };

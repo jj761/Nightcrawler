@@ -137,6 +137,8 @@ describe("logs, events, deploys, configs, containers", () => {
     ]);
   });
   it("removes hidden lines from deploy diffs", () => {
+    const p = scrubDeploy({ id: "D-2", service: "frontend", version: "2", previousVersion: "1", t: T, author: "x", kind: "config", message: "m", diff: " PUBLIC_X=http://localhost:8080/otlp-http/v1/traces\n OPAMP_SERVER_HOST=o\n-R=a:1\n+R=a:2" });
+    expect(p?.diff).toBe("-R=a:1\n+R=a:2");
     const d = scrubDeploy({ id: "D-1", service: "frontend", version: "2", previousVersion: "1", t: T, author: "x", kind: "config", message: "m", diff: "-A=1\n+A=2\n+FLAGD_HOST=flagd\n+OTEL_X=y" });
     expect(d?.diff).toBe("-A=1\n+A=2");
   });

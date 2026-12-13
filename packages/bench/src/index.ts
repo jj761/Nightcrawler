@@ -8,6 +8,7 @@ export * from "./bundle/manifest.ts";
 export * from "./bundle/io.ts";
 export * from "./bundle/verify.ts";
 export * from "./bundle/audit.ts";
+export * from "./bundle/rescrub.ts";
 export * from "./replay/backends.ts";
 export * from "./replay/prom-server.ts";
 export * from "./recorder/collect.ts";

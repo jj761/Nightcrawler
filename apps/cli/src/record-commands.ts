@@ -1,4 +1,4 @@
-/** `ns record`, `ns bundle:verify`, `ns bundle:audit`, `ns bundle:list` (M4). */
+/** `ns record`, `ns bundle:verify`, `ns bundle:audit`, `ns bundle:rescrub`, `ns bundle:list` (M4). */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "commander";
@@ -12,6 +12,7 @@ import {
   readManifest,
   readState,
   replayMetrics,
+  rescrubBundle,
   replayWindow,
   runCampaign,
   selectScenarios,
@@ -113,6 +114,19 @@ export function registerRecordCommands(program: Command, env: () => ScenarioCliE
       for (const dir of listBundles(bp.bundlesRoot)) {
         const m = readManifest(dir);
         out(`${m.bundleId}  ${(dirSize(dir) / 1e6).toFixed(1)} MB  traces ${m.counts.traces ?? 0}  logs ${m.counts.logs ?? 0}  alert ${m.firstAlert.alertname}`);
+      }
+    });
+
+  program
+    .command("bundle:rescrub")
+    .description("Re-apply the current scrub rules to stored bundles and refresh their checksums [M4]")
+    .argument("[bundles...]", "bundle ids (default: all)")
+    .action((ids: string[]) => {
+      const bp = benchPaths(env().root);
+      const dirs = ids.length ? ids.map((i) => join(bp.bundlesRoot, i)) : listBundles(bp.bundlesRoot);
+      for (const d of dirs) {
+        const changed = rescrubBundle(d);
+        out(`${changed.length ? "rescrubbed" : "unchanged "} ${readManifest(d).bundleId}${changed.length ? `: ${changed.join(", ")}` : ""}`);
       }
     });
 

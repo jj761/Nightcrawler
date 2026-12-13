@@ -102,3 +102,18 @@ describe("campaign state", () => {
     expect(pickSpare(all, sc("S-B-01", "b", "dev"), used)).toBeUndefined();
   });
 });
+
+describe("withRetry", () => {
+  it("retries, then names the failing step", async () => {
+    const { withRetry } = await import("../src/recorder/campaign.ts");
+    const naps: number[] = [];
+    const sleep = (ms: number) => {
+      naps.push(ms);
+      return Promise.resolve();
+    };
+    let n = 0;
+    await expect(withRetry("x", async () => (++n < 3 ? Promise.reject(new Error("t")) : "ok"), sleep)).resolves.toBe("ok");
+    expect(naps).toEqual([10_000, 10_000]);
+    await expect(withRetry("containers", () => Promise.reject(new Error("aborted")), sleep, 2, 1)).rejects.toThrow("containers: aborted");
+  });
+});

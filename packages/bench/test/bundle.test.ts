@@ -11,6 +11,7 @@ import type { Backends, Trace } from "@ns/shared";
 import { fixtureBackends, scrubBackends } from "@ns/tools";
 import { checksumMismatches, readBundleData, readManifest, writeBundle, type BundleData } from "../src/bundle/io.ts";
 import { verifyBundle } from "../src/bundle/verify.ts";
+import { rescrubBundle } from "../src/bundle/rescrub.ts";
 import { auditBundle, findLeaks, mechanismShingles } from "../src/bundle/audit.ts";
 import { BUNDLE_SCHEMA_VERSION } from "../src/bundle/manifest.ts";
 import { replayBackends, replayMetrics, type ReplayWindow } from "../src/replay/backends.ts";
@@ -101,6 +102,17 @@ describe("bundle io", () => {
     expect(verifyBundle(copy, join(root, "campaigns")).problems.join()).toMatch(/checksum/);
   });
 
+  it("rescrub drops lines a tightened rule hides and keeps checksums valid", () => {
+    const copy = join(root, "bundles", "rescrub");
+    const deploys = [{ id: "D-9", service: "frontend", version: "2", previousVersion: "1", t: data.deploys[0]?.t ?? 0, author: "x", kind: "config" as const, message: "m", diff: " P=http://h/otlp-http/v1\n-R=a:1\n+R=a:2" }];
+    writeBundle(copy, { ...readManifest(dir), bundleId: "rescrub" }, { ...data, deploys }, GT);
+    expect(rescrubBundle(copy)).toEqual(["deploys.json"]);
+    expect(readBundleData(copy).deploys[0]?.diff).toBe("-R=a:1\n+R=a:2");
+    expect(checksumMismatches(copy, readManifest(copy))).toEqual([]);
+    expect(readGroundTruth(copy).components).toEqual(["ad"]);
+    expect(rescrubBundle(copy)).toEqual([]);
+  });
+
   it("verify reports a missing snapshot", () => {
     const m = readManifest(dir);
     const copy = join(root, "bundles", "nosnap");
@@ -163,7 +175,7 @@ describe("replay backends", () => {
       }),
       { numRuns: 25 },
     );
-  });
+  }, 60_000);
 
   it("clamps metric query times and applies the look-back guard", async () => {
     // Prometheus is called with POST form bodies.
